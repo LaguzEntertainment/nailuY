@@ -17,3 +17,7 @@ release/
 *.ilk
 *.res
 test_assets/
+
+# Agent worktrees and editor settings
+**/.claude/worktrees/
+.idea/

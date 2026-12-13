@@ -46,7 +46,8 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then
             name="${{ matrix.odin_asset }}-$ODIN_RELEASE.zip"
             curl -sSfL -o odin.zip "https://github.com/odin-lang/Odin/releases/download/$ODIN_RELEASE/$name"
-            unzip -q odin.zip
+            # Git Bash on the Windows runners has no unzip; 7-Zip is preinstalled.
+            7z x -y odin.zip > /dev/null
             bin=$(dirname "$(find . -name odin.exe | head -n 1)")
           else
             name="${{ matrix.odin_asset }}-$ODIN_RELEASE.tar.gz"

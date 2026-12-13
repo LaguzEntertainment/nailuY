@@ -1,4 +1,4 @@
-[![build](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build.yml/badge.svg)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build.yml)
+[![build (Windows)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-windows.yml/badge.svg)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-windows.yml) [![build (Linux, macOS)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-unix.yml/badge.svg)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-unix.yml)
 
 # nailuY, OzoneUV, TileIT and Adsorption
 
@@ -23,7 +23,8 @@ nailuY's `ui` package.
 Each tool builds from its own folder and finds the library with
 `-collection:nailu=../nailu`; the folders' READMEs have the steps,
 and [Ozone/BUILD_INSTRUCTIONS.md](Ozone/BUILD_INSTRUCTIONS.md) covers Linux
-and macOS. CI ([build.yml](.github/workflows/build.yml)) builds and tests
+and macOS. CI ([build-windows.yml](.github/workflows/build-windows.yml) and
+[build-unix.yml](.github/workflows/build-unix.yml)) builds and tests
 all three tools on Windows, Linux and macOS.
 
 ## Repository tools

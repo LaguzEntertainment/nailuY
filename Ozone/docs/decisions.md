@@ -484,7 +484,7 @@ Kompass, with or without Copies and Halves.
 3. File dialogs outside Windows: zenity, else kdialog (Linux), osascript
    (macOS), as a subprocess. Without one the status line says so; files can be
    dropped into the window.
-4. CI (the monorepo's `.github/workflows/build.yml`) pins Odin `dev-2026-10` (commit
+4. CI (the monorepo's `.github/workflows/build-windows.yml` and `build-unix.yml`) pins Odin `dev-2026-10` (commit
    84bc3fc), the version used on Windows. macOS CI is arm64 only (Odin
    publishes no amd64 macOS build).
 5. Outside Windows there is no GPU path; the CPU gives the same results.

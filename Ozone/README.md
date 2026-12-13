@@ -1,4 +1,4 @@
-[![build](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build.yml/badge.svg)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build.yml)
+[![build (Windows)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-windows.yml/badge.svg)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-windows.yml) [![build (Linux, macOS)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-unix.yml/badge.svg)](https://github.com/LaguzEntertainment/nailuY/actions/workflows/build-unix.yml)
 [![release](https://img.shields.io/github/v/release/sloppatech/OzoneUV?include_prereleases&label=release%20(old%20repo))](https://github.com/sloppatech/OzoneUV/releases)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 

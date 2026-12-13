@@ -4,7 +4,8 @@
 - [Linux](#linux)
 - [macOS](#macos)
 
-The monorepo's CI (`.github/workflows/build.yml` at the repository root)
+The monorepo's CI (`.github/workflows/build-windows.yml` and `build-unix.yml` at the
+repository root)
 builds and runs the self-test on all three.
 Every build gives bit-identical results: the same model and settings give the
 same UVs on any platform.

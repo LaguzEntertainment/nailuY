@@ -1,0 +1,133 @@
+name: build (Linux, macOS)
+
+# The monorepo's CI on Linux and macOS (nailu/DESIGN.md §2): nailuY's tests,
+# then OzoneUV, TileIT and Adsorption built and run, and their release zips as
+# artifacts. Windows has its own workflow, build-windows.yml. Runs on every
+# push to main and blacksite-main, and by hand (Actions ->
+# build (Linux, macOS) -> Run workflow; the button appears once this file is
+# on main).
+on:
+  push:
+    branches: [main, blacksite-main]
+  workflow_dispatch:
+
+env:
+  # Same Odin as the Windows development machine (dev-2026-10 = commit 84bc3fc).
+  ODIN_RELEASE: dev-2026-10
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            odin_asset: odin-linux-amd64
+          - os: macos-latest
+            odin_asset: odin-macos-arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang libx11-dev libgl-dev
+
+      - name: Install Odin
+        run: |
+          mkdir -p "$RUNNER_TEMP/odin"
+          cd "$RUNNER_TEMP/odin"
+          curl -sSfL -o odin.tar.gz "https://github.com/odin-lang/Odin/releases/download/$ODIN_RELEASE/${{ matrix.odin_asset }}-$ODIN_RELEASE.tar.gz"
+          tar xzf odin.tar.gz
+          bin=$(dirname "$(find . -name odin -type f | head -n 1)")
+          (cd "$bin" && pwd) >> "$GITHUB_PATH"
+
+      - name: Odin version
+        run: odin version
+
+      # The C libraries are built first; on Linux this also builds Odin's
+      # vendor:stb, without which the compiler panics.
+      - name: Dependencies
+        run: sh Ozone/build_deps.sh
+
+      - name: nailuY tests
+        run: sh nailu/test.sh
+
+      - name: OzoneUV vet
+        working-directory: Ozone
+        run: odin check . -vet -collection:nailu=../nailu
+
+      - name: OzoneUV build
+        working-directory: Ozone
+        run: sh ./build.sh
+
+      - name: OzoneUV self-test
+        working-directory: Ozone
+        run: ./out/OzoneUV --selftest
+
+      - name: TileIT build
+        working-directory: TileIT
+        run: |
+          mkdir -p out
+          odin build . -collection:nailu=../nailu -out:out/tileit -o:speed -vet
+
+      # The self-test checks the FFT; then one real tiling of a generated
+      # texture, in both modes.
+      - name: TileIT self-test and a tiling run
+        working-directory: TileIT
+        run: |
+          ./out/tileit --selftest
+          ./out/tileit --make-test out/ci.png 256 256
+          ./out/tileit out/ci.png out/ci_quick.png --mode quick
+          test -s out/ci_quick.png
+          ./out/tileit out/ci.png out/ci_synth.png
+          test -s out/ci_synth.png
+
+      - name: Adsorption build
+        working-directory: Adsorption
+        run: |
+          mkdir -p out
+          odin build . -collection:nailu=../nailu -out:out/adsorption -o:speed -vet
+
+      # The self-test checks routing, resizing, Bits through a real PNG,
+      # presets and names; then one real pack and split, of the texture
+      # TileIT generated above.
+      - name: Adsorption self-test and a packing run
+        working-directory: Adsorption
+        run: |
+          ./out/adsorption --selftest
+          ./out/adsorption --preset ORM --r ../TileIT/out/ci.png:r --g ../TileIT/out/ci.png:l --b ../TileIT/out/ci.png:b -o out/ci_ORM.png
+          test -s out/ci_ORM.png
+          ./out/adsorption --split out/ci_ORM.png out
+          test -s out/ci_ORM_G.png
+
+      # The release builds, as a user downloads them: each tool's zip with its
+      # programs, licence and notices, named after the commit and the platform
+      # (tools/package_release.sh).
+      - name: Release builds
+        run: |
+          sh Ozone/build.sh release
+          sh TileIT/build.sh release
+          sh Adsorption/build.sh release
+
+      - name: Release zips
+        id: zips
+        run: bash tools/package_release.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.zips.outputs.ozoneuv }}
+          archive: false
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.zips.outputs.tileit }}
+          archive: false
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.zips.outputs.adsorption }}
+          archive: false

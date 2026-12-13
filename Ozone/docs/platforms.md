@@ -30,7 +30,8 @@ pass it with `auto_cast`, which builds with both.
 
 ## Continuous integration
 
-The monorepo's `.github/workflows/build.yml` (at the repository root, with
+The monorepo's `.github/workflows/build-windows.yml` and `build-unix.yml`
+(at the repository root, with
 nailuY's tests and TileIT) builds on `windows-latest`, `ubuntu-latest` and
 `macos-latest` with Odin `dev-2026-10` (commit 84bc3fc, the version used on
 Windows), runs `--selftest` and uploads the executable with the licence

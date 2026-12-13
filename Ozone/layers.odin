@@ -14,7 +14,7 @@ package ozone
 // already taken there.
 
 import "core:fmt"
-import "aftermath:ui"
+import "nailu:ui"
 import "core:math"
 import "core:slice"
 import rl "vendor:raylib"

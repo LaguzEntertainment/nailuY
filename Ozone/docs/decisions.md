@@ -86,7 +86,7 @@ Efficient Packing via Void Elimination*, ACM TOG 37(4), SIGGRAPH 2018.
 - `*.pdf` is ignored by git: papers stay in `papers/` for reading but are not
   committed (copyright, size).
 
-## Seams along colour edges of the texture, `Aftermath/bake/texedges.odin`
+## Seams along colour edges of the texture, `nailu/bake/texedges.odin`
 
 No paper does exactly this, so it is built from established parts.
 
@@ -287,7 +287,7 @@ Options: Normal, Shrink, Stack.
   (already used for the cutter's splits); a majority filter can't move a
   border by more than a triangle. Capacity: length / (1 + s / mean s), with
   colour difference, feature lines and the texture's Canny edges as s.
-- **Dinic's max-flow lives in `Aftermath/graph/mincut.odin`,** shared. The cutter's output is
+- **Dinic's max-flow lives in `nailu/graph/mincut.odin`,** shared. The cutter's output is
   byte-identical (Lion).
 - **Texture-edge strength is computed whenever Parts is on;** it changes seam
   costs only when "Texture edges" is above 0.
@@ -440,15 +440,15 @@ Profile (OZONE_TRACE; waifu026, Lion, Ju 52, dog):
 | Packing: placement search | 87 µs per search | No: a GPU round trip takes 0.18 ms |
 | Packing: rasterising chart masks | most of the packing on big charts | Yes |
 
-1. **Exact integer rasterising** (Aftermath `gpu/raster.odin`): corners snapped to 1/256
+1. **Exact integer rasterising** (nailuY `gpu/raster.odin`): corners snapped to 1/256
    texel, integer edge tests. CPU and GPU give the same bits; a machine
    without a GPU gets the same result. Faster on the CPU too (Lion 63 → 45 s
    of CPU time).
-2. **Shape cache** (Aftermath `uv/packer.odin`): the strategies start at the same scale and
+2. **Shape cache** (nailuY `uv/packer.odin`): the strategies start at the same scale and
    step the same way, so shapes repeat (boat 20×, Lion 12×). One cache per
    unwrap, keyed by chart content, angle, scale and padding, up to 512 MB.
    waifu026 packing 65 → 8 s, whole unwrap 193 → 132 s.
-3. **Direct3D 11 compute** (Aftermath `gpu/gpu_windows.odin`): part of Windows; the shader compiler
+3. **Direct3D 11 compute** (nailuY `gpu/gpu_windows.odin`): part of Windows; the shader compiler
    is loaded at runtime. Charts with at least 2,048 triangles go there;
    triangles up to 64 texels across on the GPU (every product fits in 32
    bits), bigger ones on the CPU; bits set with atomic OR (order-independent).
@@ -594,7 +594,7 @@ Kompass, with or without Copies and Halves.
 waifu026 (647k triangles): 131 s → 44 s; Lion 19.4 → 9.5 s. Same results.
 
 1. Systems with at least 4000 unknowns use a supernodal (multifrontal)
-   factorisation (`Aftermath/solve/supernodal.odin`); smaller ones keep the up-looking factor
+   factorisation (`nailu/solve/supernodal.odin`); smaller ones keep the up-looking factor
    bit for bit.
 2. Its threads give the same bits for any thread count: each entry gets its
    updates in a fixed order, children are added in ascending order. It uses
@@ -623,12 +623,12 @@ waifu026 (647k triangles): 131 s → 44 s; Lion 19.4 → 9.5 s. Same results.
 ## Languages
 
 - The interface texts are the English ones in the source. Other languages are gettext
-  `.po` files in `lang/`, keyed by the English text (Aftermath/ui/lang.odin), so any .po editor and
+  `.po` files in `lang/`, keyed by the English text (nailu/ui/lang.odin), so any .po editor and
   translation site can be used. A missing translation shows the English text.
 - The panel controls and the status line translate their own texts, so most call
   sites need no change. `tools/potgen` writes the template `lang/ozoneuv.pot` from the
-  same call sites (and the shared ones in Aftermath/ui).
-- Fonts: one raylib font is built from several font files (Aftermath/ui/fonts.odin). Each letter comes
+  same call sites (and the shared ones in nailu/ui).
+- Fonts: one raylib font is built from several font files (nailu/ui/fonts.odin). Each letter comes
   from the main font (the language's own, the theme's, else monospace) if it has it, else
   from a system font for its script (CJK, Hangul, Devanagari). Only the letters needed are
   loaded: ASCII, accented Latin, Cyrillic, the translation's letters and every language's

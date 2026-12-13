@@ -11,7 +11,7 @@ package ozone
 import "core:container/priority_queue"
 import "core:math"
 import "core:math/linalg"
-import "aftermath:spatial"
+import "nailu:spatial"
 
 Brush_Mode :: enum i32 { Off, Cut, Keep, Erase }
 BRUSH_NAMES := []string{"Off", "Cut", "Keep", "Erase"}

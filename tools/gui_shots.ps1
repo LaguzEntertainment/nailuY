@@ -1,7 +1,7 @@
 # GUI screenshots: runs a tool's --autotest once per case of a cases file and
 # writes one line per picture: its name and SHA-256. Compare two runs with
 # Compare-Object or diff: a difference means the interface looks different
-# (used when GUI code moves into Aftermath's ui, DESIGN.md §12 step 8).
+# (used when GUI code moves into nailuY's ui, DESIGN.md §12 step 8).
 #   powershell -File tools\gui_shots.ps1 -Tool ozoneuv -Exe Ozone\release\OzoneUV.exe -Cases golden\ozoneuv_gui.txt -Out golden\ozoneuv-gui-LABEL.txt [-Keep DIR]
 # Cases: name | input ("-": none) | VAR=value VAR=value ...
 # OzoneUV runs "--autotest OUT [model]"; TileIT "--autotest IN OUT" (always

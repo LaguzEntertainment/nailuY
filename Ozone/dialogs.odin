@@ -1,10 +1,10 @@
 package ozone
 
-// File dialogs and the command line are Aftermath's (platform); here they get
+// File dialogs and the command line are nailuY's (platform); here they get
 // OzoneUV's filters and titles and the window they belong to.
 
 import rl "vendor:raylib"
-import "aftermath:platform"
+import "nailu:platform"
 
 OPEN_FILTER :: "Meshes and textures\x00*.obj;*.gltf;*.glb;*.fbx;*.dae;*.abc;*.blend;*.usd;*.usda;*.usdc;*.usdz;*.png;*.jpg;*.jpeg;*.tga;*.bmp\x00Meshes\x00*.obj;*.gltf;*.glb;*.fbx;*.dae;*.abc;*.blend;*.usd;*.usda;*.usdc;*.usdz\x00Textures (preview)\x00*.png;*.jpg;*.jpeg;*.tga;*.bmp\x00All files\x00*.*\x00"
 

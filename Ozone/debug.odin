@@ -12,8 +12,8 @@ import "core:fmt"
 import "core:math"
 import "core:math/linalg"
 import "core:slice"
-import "aftermath:bake"
-import "aftermath:mesh"
+import "nailu:bake"
+import "nailu:mesh"
 debug_worst_faces :: proc(m: Mesh, r: Unwrap_Result) {
 	idx := make([]int, triangle_count(m)); defer delete(idx)
 	for &x, i in idx do x = i

@@ -40,12 +40,12 @@ import "core:strconv"
 import "core:strings"
 import "core:sync"
 import "core:thread"
-import "aftermath:bake"
-import "aftermath:graph"
-import "aftermath:solve"
-import "aftermath:model"
-import "aftermath:mesh"
-import "aftermath:uv"
+import "nailu:bake"
+import "nailu:graph"
+import "nailu:solve"
+import "nailu:model"
+import "nailu:mesh"
+import "nailu:uv"
 
 // ---------------------------------------------------------------------------
 // Corner topology of the whole (welded) mesh
@@ -127,7 +127,7 @@ corner_topo_build :: proc(m: Mesh, vis: []f32 = nil, hide: f32 = 0, marks: ^Seam
 		o := t.opp[c]
 		if marks.keep[c / 3] || (o >= 0 && marks.keep[int(o) / 3]) do t.cost[c] *= 1000
 	}
-	// A polygon's inner diagonals (Aftermath model/quads.odin): never a seam. Cost x1000 like kept
+	// A polygon's inner diagonals (nailuY model/quads.odin): never a seam. Cost x1000 like kept
 	// faces, and never sharp (no fold of a quad counts as a hard edge).
 	if inner := model.polygon_inner_edges(m, context.temp_allocator); inner != nil do for c in 0 ..< nc do if inner[c] {
 		t.cost[c] *= 1000
@@ -139,7 +139,7 @@ corner_topo_build :: proc(m: Mesh, vis: []f32 = nil, hide: f32 = 0, marks: ^Seam
 		ve := (vis[m.indices[c]] + vis[m.indices[next_corner(c)]]) / 2
 		t.cost[c] *= math.pow(0.05 + 0.95 * clamp(ve, 0, 1), 2 * hide)
 	}
-	// Colour edges of the texture (Aftermath bake/texedges.odin): cheap like hidden places,
+	// Colour edges of the texture (nailuY bake/texedges.odin): cheap like hidden places,
 	// in the same form as the visibility factor above.
 	if guide != nil && len(guide) == nc && follow > 0 do for c in 0 ..< nc {
 		t.cost[c] *= math.pow(1 - 0.95 * clamp(guide[c], 0, 1), 2 * follow)
@@ -528,7 +528,7 @@ flatten_piece :: proc(p: Piece_Mesh, iterations: int) -> (uvs: [][2]f32, energy:
 	defer delete(suv)
 	uvs = make([][2]f32, len(p.mesh.positions))
 	for v, i in verts do uvs[v] = suv[i]
-	_ = uv.polish_flat(p.mesh, uvs) // single triangles left badly distorted (Aftermath uv/polish.odin)
+	_ = uv.polish_flat(p.mesh, uvs) // single triangles left badly distorted (nailuY uv/polish.odin)
 	return uvs, st.energy_end, true
 }
 
@@ -1203,7 +1203,7 @@ cut_worker :: proc(wd: ^Worker_Data) {
 		sh.active += 1
 		sync.mutex_unlock(&sh.mutex)
 
-		sync.atomic_add(&solver_busy, 1) // the solver uses the cores left idle (Aftermath solve/supernodal.odin)
+		sync.atomic_add(&solver_busy, 1) // the solver uses the cores left idle (nailuY solve/supernodal.odin)
 		process_faces(&wd.cu, sh, faces, wd.trace)
 		sync.atomic_sub(&solver_busy, 1)
 		delete(faces)
@@ -1332,7 +1332,7 @@ is_round :: proc(cu: ^Cutter, faces: []i32) -> bool {
 		area += cu.topo.area[f]
 	}
 	if area <= 0 do return false
-	psi := math.cbrt(math.PI) * math.pow(6 * abs(volume), 2.0 / 3.0) / area
+	psi := math.cbrt(f64(math.PI)) * math.pow(6 * abs(volume), 2.0 / 3.0) / area
 	return psi > 0.9
 }
 
@@ -1341,7 +1341,7 @@ is_round :: proc(cu: ^Cutter, faces: []i32) -> bool {
 // seam may change side; faces outside it stay. The seam then becomes the
 // cheapest cut through the band: short, along creases and through hidden
 // places, since every edge costs length x seam cost (cost includes the
-// visibility from Aftermath bake/ao.odin). Max-flow by Dinic's algorithm (1970).
+// visibility from nailuY bake/ao.odin). Max-flow by Dinic's algorithm (1970).
 @(private = "file")
 refine_split :: proc(cu: ^Cutter, faces: []i32, side: []u8) {
 	nf := len(faces)

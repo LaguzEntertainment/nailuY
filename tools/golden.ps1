@@ -1,7 +1,7 @@
 # Golden run: unwraps every case of a cases file with --uv-hash and writes one
 # line per hash: the model's SHA-256, the UV fingerprints, the written file's
 # SHA-256. Compare two runs with fc.exe or diff: any difference means the
-# output changed (Aftermath/DESIGN.md §7-8).
+# output changed (nailu/DESIGN.md §7-8).
 #   powershell -File tools\golden.ps1 -Exe PATH -Cases golden\ozoneuv_cases.txt -Out golden\ozoneuv-LABEL.txt
 param(
 	[Parameter(Mandatory)] [string]$Exe,

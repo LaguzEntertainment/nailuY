@@ -18,7 +18,7 @@ import "core:strings"
 import "core:sync"
 import "core:thread"
 import "core:time"
-import "aftermath:model"
+import "nailu:model"
 
 HOST_API_MAJOR :: 1
 HOST_API_MINOR :: 0

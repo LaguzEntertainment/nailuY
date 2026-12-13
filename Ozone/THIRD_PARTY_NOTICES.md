@@ -11,7 +11,7 @@ with thanks.
 | Odin core library, by Ginger Bill              | Language runtime, JSON, threads, file I/O          | zlib                                 |
 | raylib, by Ramon Santamaria (@raysan5)         | Window, input, 3D drawing                          | zlib                                 |
 | raygui, by Ramon Santamaria (@raysan5)         | Buttons, sliders and other controls                | zlib (same terms as raylib)          |
-| stb_image and stb_image_write, by Sean Barrett | Writing the layout PNG; reading base colour textures (Aftermath's own copy of stb_image v2.27, `Aftermath/bitmap/third_party/stb`) | Public domain or MIT, at your choice |
+| stb_image and stb_image_write, by Sean Barrett | Writing the layout PNG; reading base colour textures (nailuY's own copy of stb_image v2.27, `nailu/bitmap/third_party/stb`) | Public domain or MIT, at your choice |
 
 On Windows, OzoneUV also uses system components (the common dialogs for Open
 and Save As) and loads an installed system font (Cascadia Mono or Consolas).
@@ -121,7 +121,7 @@ SOFTWARE.
 ## ufbx
 
 FBX import. OzoneUV uses it under the MIT licence (Alternative A); the full
-dual-licence text is in `Aftermath/model/fbx/third_party/ufbx/LICENSE`.
+dual-licence text is in `nailu/model/fbx/third_party/ufbx/LICENSE`.
 
 ```
 MIT License

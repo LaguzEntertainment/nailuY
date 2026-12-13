@@ -1,7 +1,7 @@
 # Texel density, weights and UDIM tiles
 
-Code: Aftermath `uv/pack.odin` (weights), `pack.odin` (tile check, per-tile
-layout PNGs), Aftermath `uv/packer.odin`
+Code: nailuY `uv/pack.odin` (weights), `pack.odin` (tile check, per-tile
+layout PNGs), nailuY `uv/packer.odin`
 (`pack_tiled`), test: `density_test.odin` (`--selftest`, "texel density,
 weights, UDIM tiles"). All of it is off by default; default results are
 unchanged (byte-identical output on Spyglass, Laterne and Kompass, with and

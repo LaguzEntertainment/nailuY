@@ -14,7 +14,7 @@ package ozone
 // panel's width, between the views their split.
 
 import "core:fmt"
-import "aftermath:ui"
+import "nailu:ui"
 import "core:math"
 import rl "vendor:raylib"
 

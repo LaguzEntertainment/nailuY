@@ -1,7 +1,7 @@
 package ozone
 
 // OzoneUV's part of reading and writing models; the readers and writers
-// themselves are Aftermath's (aftermath:model). Here: the settings OzoneUV
+// themselves are nailuY's (nailu:model). Here: the settings OzoneUV
 // gives them, lightmap UVs and --describe.
 
 import "base:runtime"
@@ -9,9 +9,9 @@ import "core:fmt"
 import "core:math/linalg"
 import "core:os"
 import "core:path/filepath"
-import "aftermath:gpu"
-import "aftermath:model"
-import "aftermath:uv"
+import "nailu:gpu"
+import "nailu:model"
+import "nailu:uv"
 
 // Before main (also in ozoneuv.dll): the name written into exported files,
 // and OzoneUV's environment variables for the converter plugins.

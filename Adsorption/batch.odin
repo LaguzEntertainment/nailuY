@@ -10,7 +10,7 @@ import "core:os"
 import "core:path/filepath"
 import "core:slice"
 import "core:strings"
-import "aftermath:bitmap"
+import "nailu:bitmap"
 
 Batch_Group :: struct {
 	dir, base, res: string, // allocated

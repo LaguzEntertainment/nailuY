@@ -18,7 +18,7 @@ package adsorption
 // is a property of the preset (Colour_Space), shown to the user, never
 // applied to the pixels.
 //
-// Same input, same bits (Aftermath/DESIGN.md §5): the resampling weights
+// Same input, same bits (nailu/DESIGN.md §5): the resampling weights
 // depend only on the sizes, every output pixel is computed on its own, and
 // par.parallel_for splits rows by size only.
 
@@ -29,8 +29,8 @@ import "core:path/filepath"
 import "core:slice"
 import "core:strconv"
 import "core:strings"
-import "aftermath:bitmap"
-import "aftermath:par"
+import "nailu:bitmap"
+import "nailu:par"
 
 // What a map holds. Presets name the map each channel wants, so a dropped
 // material set fills the channels by itself.

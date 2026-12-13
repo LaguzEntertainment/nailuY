@@ -11,7 +11,7 @@ package ozone
 //     their pinned UVs again, if the chart still has exactly the same faces;
 //     charts the packer put in their way are moved into free space;
 //   - "Re-pack selection": the selected charts are packed into the free
-//     space, all others stay where they are (Aftermath uv/packer.odin, pack_into_free_space).
+//     space, all others stay where they are (nailuY uv/packer.odin, pack_into_free_space).
 // Edits keep the selection inside the square (moved back in, shrunk if it no
 // longer fits), are undone with Ctrl+Z (in order with brush strokes), and
 // Save writes the edited UVs. They change the last unwrap's UVs only: the
@@ -20,7 +20,7 @@ package ozone
 // per face: "pin <n> x y z u v  x y z u v  x y z u v".
 
 import "core:fmt"
-import "aftermath:ui"
+import "nailu:ui"
 import "core:math"
 import "core:math/linalg"
 import "core:os"

@@ -12,8 +12,8 @@ import "core:os"
 import "core:path/filepath"
 import "core:strings"
 import "core:time"
-import "aftermath:bitmap"
-import "aftermath:platform"
+import "nailu:bitmap"
+import "nailu:platform"
 
 main :: proc() {
 	args := platform.utf8_args()[1:]

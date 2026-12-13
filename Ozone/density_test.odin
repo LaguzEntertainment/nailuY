@@ -1,12 +1,12 @@
 package ozone
 
 // Selftests for texel density, texel weights, one square per material and
-// where stacked copies go (Aftermath uv/pack.odin and uv/packer.odin; docs/density.md).
+// where stacked copies go (nailuY uv/pack.odin and uv/packer.odin; docs/density.md).
 
 import "core:fmt"
 import "core:math"
 import "core:math/linalg"
-import "aftermath:model"
+import "nailu:model"
 
 density_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args: ..any), failures: ^int) {
 	fmt.println("texel density, weights, UDIM tiles")
@@ -43,6 +43,20 @@ density_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, arg
 			"fixed density 40 px/unit: %.3f..%.3f px/unit, %d tile(s), %d outside, %d shared texels, packed %.0f%% (room left) %s",
 			lo, hi, r.tiles, tc.outside, tc.overlaps, r.utilization * 100, err)
 		check(failures, r.fits_size > 0 && r.fits_size < q.resolution, "room to spare: the charts fit a %d texel texture at this density (Size %d)", r.fits_size, q.resolution)
+	}
+	{
+		// Game asset (one square) with a fixed density too high for it: it stays
+		// in tile 1001 at the largest density that fits, never spilling into UDIM
+		// tiles (density_lowered says the asked-for one).
+		q := p
+		q.density = 150 // one face per tile if it spilled
+		q.one_square = true
+		r, err := unwrap(cube, q)
+		defer unwrap_result_destroy(&r)
+		tc := check_tiles(cube, r, q)
+		check(failures, err == "" && r.tiles == 1 && r.density_lowered > 0 && r.texel_density < q.density && tc.outside == 0 && tc.overlaps == 0,
+			"game asset at 150 px/unit: %d tile, density lowered to %.3f (%.0f asked), %d outside, %d shared texels %s",
+			r.tiles, r.texel_density, r.density_lowered, tc.outside, tc.overlaps, err)
 	}
 	{
 		// Too dense for one square: spills into 1002 (and on), same density.

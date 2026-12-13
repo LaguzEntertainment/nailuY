@@ -22,7 +22,7 @@ package ozone
 import "core:fmt"
 import "core:math/linalg"
 import "core:os"
-import "aftermath:mesh"
+import "nailu:mesh"
 
 PLATE_RATIO :: 0.25 // thickness / middle extent
 PLATE_SIDE :: 0.2   // front and back (or the walls): each at least this share of the area

@@ -6,7 +6,7 @@ package adsorption
 // (its maps fill the channels the preset names), or drop one map onto one
 // tile; pick a preset; Ctrl+S saves the packed texture next to the maps.
 // Every control has a tooltip; the look, the language and the layout come
-// from Aftermath's ui, as in OzoneUV and TileIT.
+// from nailuY's ui, as in OzoneUV and TileIT.
 
 import "core:fmt"
 import "core:math"
@@ -21,9 +21,9 @@ import "core:time"
 import "core:unicode/utf8"
 import rl "vendor:raylib"
 import rlgl "vendor:raylib/rlgl"
-import "aftermath:bitmap"
-import "aftermath:platform"
-import "aftermath:ui"
+import "nailu:bitmap"
+import "nailu:platform"
+import "nailu:ui"
 
 // The longest side of the previews (the tiles and the result).
 PREVIEW_MAX :: 640
@@ -84,6 +84,7 @@ App :: struct {
 	material:     Material, // every map loaded, by kind: a preset switch fills its channels from it
 	sel:          int, // the tile the panel's channel section shows
 	view:         View,
+	result_pane:  bool, // show the packed texture beside the channels
 	result_show:  i32, // 0 RGB, 1..4 R, G, B, A
 	result_tex:   rl.Texture2D,
 	result_ok:    bool,
@@ -154,19 +155,23 @@ tile_set_second :: proc(t: ^Tile, s: ^Source) {
 	t.flip2, t.auto_pick2 = false, nil
 }
 
-// Fills every channel from the material, as the preset says.
-refill :: proc(app: ^App) {
+// Fills every channel from the material, as the preset says. keep: a channel
+// the material has no map for keeps the map it holds (switching presets
+// doesn't empty channels; a new material load does).
+refill :: proc(app: ^App, keep := false) {
 	for c in 0 ..< 4 {
 		t := &app.tiles[c]
 		d := app.preset.slots[c]
-		src, flip, pick := material_pick(&app.material, d.kind, d.pick)
-		tile_set_source(t, src)
-		t.flip = flip
-		if pick != d.pick do t.auto_pick = pick
-		s2, flip2, pick2 := material_pick(&app.material, d.second_kind, d.second_pick)
-		tile_set_second(t, s2)
-		t.flip2 = flip2
-		if pick2 != d.second_pick do t.auto_pick2 = pick2
+		if src, flip, pick := material_pick(&app.material, d.kind, d.pick); !keep || src != nil {
+			tile_set_source(t, src)
+			t.flip = flip
+			if pick != d.pick do t.auto_pick = pick
+		}
+		if s2, flip2, pick2 := material_pick(&app.material, d.second_kind, d.second_pick); !keep || s2 != nil {
+			tile_set_second(t, s2)
+			t.flip2 = flip2
+			if pick2 != d.second_pick do t.auto_pick2 = pick2
+		}
 	}
 }
 
@@ -195,7 +200,7 @@ load_material :: proc(app: ^App, paths: []string) {
 		for p in sorted {
 			if !is_image_name(p) do continue
 			info := classify(p)
-			append(&files, p); append(&kinds, info.packed ? .None : info.kind)
+			append(&files, p); append(&kinds, info.packed ? Semantic.None : info.kind)
 		}
 	}
 	loaded: [dynamic]^Source
@@ -270,14 +275,15 @@ clear_all :: proc(app: ^App) {
 	material_clear(&app.material)
 }
 
-// Makes preset i the working one and fills the channels from the material.
+// Makes preset i the working one and fills the channels from the material,
+// keeping maps the new preset has no place for.
 choose_preset :: proc(app: ^App, i: int) {
 	if len(app.presets) == 0 do return
 	app.preset_i = (i + len(app.presets)) % len(app.presets)
 	preset_destroy(&app.preset)
 	app.preset = preset_clone(app.presets[app.preset_i])
 	app.delete_armed = 0
-	refill(app)
+	refill(app, keep = true)
 }
 
 preset_changed :: proc(app: ^App) -> bool {
@@ -609,7 +615,7 @@ update_previews :: proc(app: ^App) {
 		for v, i in t.shown do grey[i] = u8(v * 255 + 0.5)
 		upload(&t.tex, &t.tex_ok, &t.tex_w, &t.tex_h, raw_data(grey), pw, ph, .UNCOMPRESSED_GRAYSCALE)
 	}
-	if app.result_dirty && app.view == .Result {
+	if app.result_dirty && (app.view == .Result || app.result_pane) {
 		app.result_dirty = false
 		rgba := make([]u8, n * 4, context.temp_allocator)
 		for i in 0 ..< n {
@@ -764,8 +770,11 @@ draw_result :: proc(app: ^App, area: rl.Rectangle) {
 	rl.DrawRectangleLinesEx(area, 1, ui.ACCENT_DARK)
 	title := tr("PACKED TEXTURE")
 	draw_text(title, area.x + 12, area.y + 8, ui.SMALL_SIZE, ui.ACCENT_MID)
-	if app.out_w > 0 do draw_text(fmt.tprintf("%d x %d  %s  %d-bit", app.out_w, app.out_h, app.preset.alpha ? "RGBA" : "RGB", app.preset.bits16 ? 16 : 8),
-		area.x + 12 + text_width(title, ui.SMALL_SIZE) + 24, area.y + 8, ui.SMALL_SIZE, ui.ACCENT_DIM)
+	if app.out_w > 0 {
+		meta := fmt.tprintf("%d x %d  %s  %d-bit", app.out_w, app.out_h, app.preset.alpha ? "RGBA" : "RGB", app.preset.bits16 ? 16 : 8)
+		room := area.width - text_width(title, ui.SMALL_SIZE) - 24 - 24
+		if text_width(meta, ui.SMALL_SIZE) < room do draw_text(meta, area.x + 12 + text_width(title, ui.SMALL_SIZE) + 24, area.y + 8, ui.SMALL_SIZE, ui.ACCENT_DIM)
+	}
 	body := rl.Rectangle{area.x, area.y + ui.SMALL_SIZE + 14, area.width, area.height - ui.SMALL_SIZE - 14}
 	if app.result_ok {
 		dest := fit(body, f32(app.pw), f32(app.ph), 14)
@@ -1076,6 +1085,7 @@ settings_panel :: proc(app: ^App, x, y, w: f32) -> f32 {
 	ui.ui_why = "Show is Channels"
 	panel_field(&p, "Result", "What the result view shows.", app.view == .Result)
 	if panel_choice(&p, RESULT_LABELS, &app.result_show, RESULT_TIPS, app.view == .Result) do app.result_dirty = true
+	panel_check(&p, "Result pane", &app.result_pane, "Show the packed texture beside the channels (Tab shows it alone).")
 	ui.ui_why = ""
 
 	panel_section(&p, "TOOLS")
@@ -1091,7 +1101,7 @@ settings_panel :: proc(app: ^App, x, y, w: f32) -> f32 {
 // The menu bar
 
 @(private = "file")
-Menu_Action :: enum { None, Open, Save, Save_As, Batch_Folder, Pack_Folder, Split, Quit, Preset, Save_Preset, Import_Preset, Presets_Folder, Clear }
+Menu_Action :: enum { None, Open, Save, Save_As, Batch_Folder, Pack_Folder, Split, Quit, Preset, Save_Preset, Import_Preset, Presets_Folder, Clear, Panel_Image, Panel_Image_None }
 
 menu_quit: bool // File > Quit was chosen
 
@@ -1129,6 +1139,12 @@ menus :: proc(app: ^App) -> []ui.Menu {
 		item("Open presets folder", .Presets_Folder, tip = "Where your presets are kept, one .ini file each."))
 	themes := make([dynamic]ui.Menu_Item, context.temp_allocator)
 	ui.theme_menu_items(&themes)
+	no_bg := item("No background image", .Panel_Image_None, ui.panel_bg_user != "", tip = "Back to the theme's own background (or none).")
+	no_bg.check, no_bg.checked = true, ui.panel_bg_path() == ""
+	append(&themes,
+		ui.Menu_Item{separator = true},
+		item("Panel background image...", .Panel_Image, tip = "A picture behind the settings panel."),
+		no_bg)
 	languages := make([dynamic]ui.Menu_Item, context.temp_allocator)
 	ui.language_menu_items(&languages)
 	layout := make([dynamic]ui.Menu_Item, context.temp_allocator)
@@ -1170,6 +1186,13 @@ menu_frame :: proc(app: ^App) -> (busy: bool) {
 	case .Presets_Folder:
 		dir := presets_dir()
 		if dir != "" { _ = os.make_directory_all(dir); ui.open_in_file_manager(dir) }
+	case .Panel_Image:
+		if path, ok := platform.pick_file_dialog(rl.GetWindowHandle(), tr("Images"), {"png", "jpg", "jpeg", "bmp", "tga"}, tr("A picture for behind the settings panel")); ok {
+			ui.panel_bg_set(path)
+			set_status(app, "Panel background: %s (a theme's panel_image_dim sets how faint it is)", path)
+			delete(path)
+		} else if why := platform.dialog_unavailable(); why != "" do set_status(app, "%s", why)
+	case .Panel_Image_None: ui.panel_bg_set("")
 	}
 	return
 }
@@ -1192,6 +1215,9 @@ gui_theme_start :: proc(autotest: bool, prefs: Gui_Prefs) -> string {
 		choice = ui.theme_startup_choice(prefs.theme)
 	}
 	ui.lang_scan()
+	// So the Theme menu lists the theme files from its first open (the menu
+	// scans again whenever it opens).
+	ui.theme_scan()
 	lang_problem := ui.lang_set(lang)
 	problems := ui.theme_choose(choice)
 	if lang_problem != "" do return problems == "" ? lang_problem : strings.concatenate({problems, "; ", lang_problem}, context.temp_allocator)
@@ -1235,7 +1261,7 @@ gui :: proc(initial: []string, autotest_out := "") {
 	defer delete(theme_problems)
 	defer ui.theme_unload()
 
-	app := App{last_tile = -1}
+	app := App{last_tile = -1, result_pane = true}
 	app.presets = presets_list()
 	want := autotest ? os.get_env("ADSORPTION_PRESET", context.temp_allocator) : prefs.preset
 	app.preset_i = 0
@@ -1245,13 +1271,16 @@ gui :: proc(initial: []string, autotest_out := "") {
 	app.overwrite = prefs.overwrite == 2
 	if prefs.batch_dir != "" && !autotest do app.batch_dir = strings.clone(prefs.batch_dir)
 	if prefs.mirror >= 1 && prefs.mirror <= 3 do ui.mirror_mode = ui.Mirror_Mode(prefs.mirror - 1)
+	if prefs.background != "" do ui.panel_bg_set(prefs.background)
 	set_status(&app, "Drop the maps of a material into the window, or one map onto a channel")
 	if theme_problems != "" do set_status(&app, "Theme: %s", theme_problems)
 	defer if app.job != nil do thread.join(app.job.thread)
 	defer if !autotest do gui_prefs_save({
 		window = {f32(rl.GetScreenWidth()), f32(rl.GetScreenHeight())},
 		theme = f32(ui.theme_choice) + 1, language = ui.lang_code, theme_file = ui.theme_path,
-		mirror = f32(ui.mirror_mode) + 1, preset = app.presets[app.preset_i].name, batch_dir = app.batch_dir,
+		background = ui.panel_bg_user, mirror = f32(ui.mirror_mode) + 1,
+		preset = app.preset_i < len(app.presets) ? app.presets[app.preset_i].name : "",
+		batch_dir = app.batch_dir,
 		recursive = app.recursive ? 2 : 1, overwrite = app.overwrite ? 2 : 1,
 	})
 	if len(initial) > 0 do load_material(&app, initial)
@@ -1314,12 +1343,26 @@ gui :: proc(initial: []string, autotest_out := "") {
 		panel_area := ui.window_mirror({12, top, panel_w, sh - top - foot - 8})
 		views := ui.window_mirror({12 + panel_w + 18, top, sw - panel_w - 42, sh - top - foot - 8})
 		gap: f32 = 10
-		tw, th := (views.width - gap) / 2, (views.height - gap) / 2
+		// The result pane beside the channels (View: Result pane), a third of
+		// the width, when the window leaves the channels room.
+		channels := views
+		result_area: rl.Rectangle
+		if app.result_pane && app.view == .Channels && views.width >= 560 {
+			result_w := clamp(views.width * 0.33, 220, 520)
+			if ui.ui_rtl {
+				result_area = {views.x, views.y, result_w, views.height}
+				channels = {views.x + result_w + gap, views.y, views.width - result_w - gap, views.height}
+			} else {
+				channels = {views.x, views.y, views.width - result_w - gap, views.height}
+				result_area = {views.x + channels.width + gap, views.y, result_w, views.height}
+			}
+		}
+		tw, th := (channels.width - gap) / 2, (channels.height - gap) / 2
 		tile_rects: [4]rl.Rectangle
 		for c in 0 ..< 4 {
 			col, row := f32(c % 2), f32(c / 2)
 			if ui.ui_rtl do col = 1 - col
-			tile_rects[c] = {views.x + col * (tw + gap), views.y + row * (th + gap), tw, th}
+			tile_rects[c] = {channels.x + col * (tw + gap), channels.y + row * (th + gap), tw, th}
 		}
 
 		if rl.IsFileDropped() {
@@ -1354,6 +1397,7 @@ gui :: proc(initial: []string, autotest_out := "") {
 
 		if app.view == .Channels {
 			for c in 0 ..< 4 do draw_tile(&app, c, tile_rects[c])
+			if result_area.width > 0 do draw_result(&app, result_area)
 		} else do draw_result(&app, views)
 		if app.job != nil {
 			rl.DrawRectangleRec(views, rl.Fade(ui.BLACK, 0.75))
@@ -1378,6 +1422,7 @@ gui :: proc(initial: []string, autotest_out := "") {
 		if !menu_busy && rl.CheckCollisionPointRec(m, panel_area) do app.panel_scroll -= rl.GetMouseWheelMove() * ui.ROW_STEP * 3
 		app.panel_scroll = clamp(app.panel_scroll, 0, max(app.panel_h - panel_area.height, 0))
 		rl.BeginScissorMode(i32(panel_area.x) - 2, i32(panel_area.y), i32(panel_area.width) + 4, i32(panel_area.height))
+		if why := ui.panel_bg_draw(panel_area); why != "" do set_status(&app, "Can't load the panel background image %s", why)
 		app.panel_h = settings_panel(&app, panel_area.x, panel_area.y - app.panel_scroll, panel_area.width)
 		rl.EndScissorMode()
 		if app.panel_h > panel_area.height {

@@ -1,6 +1,6 @@
 # Export: objects, materials, lightmap UVs, stacked copies
 
-Code: `Aftermath/model/export.odin` (writers), `Aftermath/model/exportmeta.odin` (what the loaders record,
+Code: `nailu/model/export.odin` (writers), `nailu/model/exportmeta.odin` (what the loaders record,
 shared preparation, lightmap parameters), `export_test.odin` (selftest).
 
 ## Objects and materials

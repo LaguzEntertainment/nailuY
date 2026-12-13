@@ -34,7 +34,7 @@ OzoneUV.exe needs; no OpenGL, WINMM or GDI.
 
 Two build details (both in `build_dll.bat`):
 
-- The C libraries (Aftermath's: xatlas, ufbx, stb_image) are built with `/MD`
+- The C libraries (nailuY's: xatlas, ufbx, stb_image) are built with `/MD`
   (the DLL C runtime). The
   program gets that runtime through raylib's libraries; the DLL names it
   itself (`@(require) foreign import` of msvcrt, ucrt, vcruntime, msvcprt in

@@ -1,7 +1,7 @@
 package ozone
 
 // Textures dropped on charts (GUI) baked into one atlas image on Save
-// (Aftermath bake/charttex.odin):
+// (nailuY bake/charttex.odin):
 // <name>_uv_texture.png at the packing size. Each texel of a chart takes the
 // colour its chart's texture shows there in the preview: the preview samples
 // a chart's texture at the chart's own UVs (times Tiles, repeating), so the
@@ -16,13 +16,13 @@ import "core:os"
 import "core:path/filepath"
 import "core:strings"
 import rl "vendor:raylib"
-import "aftermath:bake"
-import "aftermath:bitmap"
-import "aftermath:model"
+import "nailu:bake"
+import "nailu:bitmap"
+import "nailu:model"
 
 Bake_Image :: bitmap.Image
 
-// The atlas, size x size RGBA (row 0 at v = 1); Aftermath bake.chart_textures.
+// The atlas, size x size RGBA (row 0 at v = 1); nailuY bake.chart_textures.
 bake_chart_textures :: proc(m: Mesh, r: Unwrap_Result, face_tex: []i32, charts: []Bake_Image, whole: Bake_Image, tiles: f32, size, padding: int, allocator := context.allocator) -> []u8 {
 	return bake.chart_textures(m, r.uvs, r.uv_index, face_tex, charts, whole, tiles, size, padding, allocator)
 }

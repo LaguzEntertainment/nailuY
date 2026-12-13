@@ -1,12 +1,12 @@
 package ozone
 
-// LSCM and strip straightening are Aftermath's (uv/lscm.odin,
+// LSCM and strip straightening are nailuY's (uv/lscm.odin,
 // uv/straighten.odin, docs/straighten.md); here they get OzoneUV's solver
 // threads, and an unwrap's charts are flattened again with them.
 
 import "core:math"
 import "core:math/linalg"
-import "aftermath:uv"
+import "nailu:uv"
 
 STRAIGHTEN_LIMIT :: uv.STRAIGHTEN_LIMIT
 

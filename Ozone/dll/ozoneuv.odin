@@ -11,7 +11,7 @@
 import "base:runtime"
 import oz ".."
 
-// The C/C++ runtime that Aftermath's libraries (xatlas, ufbx, stb_image) were
+// The C/C++ runtime that nailuY's libraries (xatlas, ufbx, stb_image) were
 // built against (/MD: the DLL runtime). The program gets it through raylib's
 // libraries; the DLL has no raylib, so it names it itself.
 when ODIN_OS == .Windows {

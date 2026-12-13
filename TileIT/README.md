@@ -15,12 +15,12 @@ fixes for common problems.
 ## Building
 
 Needs an Odin compiler (any recent nightly). raylib and stb ship with Odin.
-TileIT uses [Aftermath](../Aftermath/README.md), the library it shares with
+TileIT uses [nailuY](../nailu/README.md), the library it shares with
 OzoneUV, from the folder next to it (`build_release.bat` on Windows and `build.sh` on Linux and macOS pass it for
 you):
 
 ```
-odin build . -collection:aftermath=../Aftermath -o:speed
+odin build . -collection:nailu=../nailu -o:speed
 ```
 
 ## Using it
@@ -44,10 +44,10 @@ Open **one map** and its siblings in the same folder are found by name
 | Quick / Synth                         | How seams without a known repeat are handled (see below)                                                                          |
 | Band, Seed, New seed                  | Synth: width of the rebuilt band; the seed (type your own, Enter to apply); next seed                                             |
 | Preview, Swap sides, Tile input too   | View options                                                                                                                      |
-| Output: Fitted / Input / 1K / 2K / 4K | Size of the saved tile; Input (default) gives back the size you started with. The resize wraps around, so the tile stays seamless |
+| Output: Fitted / Input / 1K / 2K / 4K / Custom | Size of the saved tile; Input (default) gives back the size you started with, Custom takes a width and height you type. The resize wraps around, so the tile stays seamless |
 | Albedo / Normal / … (Tab, 1–9)        | Which map of the set both panes show                                                                                              |
 | Drag on the input                     | Select the part of the photo to use; drag inside to move it; Shift = square; right-click or Esc clears                            |
-| Crop: Full / 1K / 2K / 4K             | Make a centred square selection of that size (then move it), or clear it                                                          |
+| Crop: Full / 1K / 2K / 4K, or W x H   | Make a centred square selection of that size (then move it), clear it, or type the exact width and height                        |
 | Fit to repeat + Crop / Stretch        | For regular textures: trim the tile to whole repeats, or rescale slightly (≤ 15%) to keep the whole selection                     |
 | Straighten                            | Rotate out a slight tilt (0.3–15°)                                                                                                |
 | Trusted centre                        | Central part of the photo that is measured and copied from (default 65%)                                                          |
@@ -62,7 +62,7 @@ Changing a setting re-runs automatically when you let go of it.
 Every control, menu item and pane has a tooltip: rest the mouse on it. A
 greyed-out control says why it is off (for example "Synth only").
 
-The window works like OzoneUV's (both use Aftermath's `ui` package):
+The window works like OzoneUV's (both use nailuY's `ui` package):
 
 - **Menu bar**: File (Open, Tile it, Save, Save as, Quit), Theme, Language
   and Layout.
@@ -95,7 +95,7 @@ tileit --set FILE [options]      a whole material set; writes <name>_tiled.png p
   --region X,Y,W,H               use only this rectangle of the input
   --repeat crop|stretch|off      fit regular textures to whole repeats (default crop)
   --straighten on|off            rotate out a slight tilt (default on)
-  --size input|fitted|1024|2048|4096   output size (default input)
+  --size input|fitted|1024|2048|4096|WxH  output size (default input)
   --center F                     trusted central fraction (default 0.65)
   --preview PATH                 also write a 3x3 tiled preview
 tileit --selftest                # FFT, map-name detection, 16-bit PNG round trip
@@ -113,7 +113,7 @@ seam is invisible.
 
 The papers behind each step are listed under [References](#references).
 
-1. **Straighten** (Aftermath `bitmap/tile_repeat.odin`). Gate: does a dominant edge direction exist
+1. **Straighten** (nailuY `bitmap/tile_repeat.odin`). Gate: does a dominant edge direction exist
    (histogram of gradient directions folded modulo 90°)? Sand and grass fail
    it. If yes, the tilt is the angle at which the projected edge maps are
    sharpest (lines stack up), searched coarse-to-fine to 0.05°. The photo is
@@ -122,7 +122,7 @@ The papers behind each step are listed under [References](#references).
 
 2. **Selection**: the dragged region, or a centred size cap.
 
-3. **Repeat detection** (Aftermath `bitmap/tile_repeat.odin`), on the trusted centre only (photo
+3. **Repeat detection** (nailuY `bitmap/tile_repeat.odin`), on the trusted centre only (photo
    edges carry lens distortion, perspective and vignetting). This is the
    autocorrelation via FFT of two blurred edge maps: mortar lines and joints.
    Brightness alone can't tell one course from two. The shortest strong peak
@@ -133,7 +133,7 @@ The papers behind each step are listed under [References](#references).
 4. **Fit**: crop the tile (centred in the selection) to whole repeats, or
    **stretch** the photo slightly so the selection holds whole repeats exactly.
 
-5. **Quilting** (Aftermath `bitmap/tile_quilt.odin`) for axes with a repeat. The photo shows what
+5. **Quilting** (nailuY `bitmap/tile_quilt.odin`) for axes with a repeat. The photo shows what
    comes after the tile's edge: the pixels one tile-width further along the
    same wall. Near each edge, a dynamic-programming minimum-error cut (Efros &
    Freeman 2001) chooses per row (and per column) where to switch from the tile
@@ -144,14 +144,14 @@ The papers behind each step are listed under [References](#references).
    corner is consistent. If the photo has no room past the tile, it falls back
    to step 7.
 
-6. **Quick** (Aftermath `bitmap/tile_tile.odin`): *periodic-plus-smooth decomposition* (Moisan 2011)
+6. **Quick** (nailuY `bitmap/tile_tile.odin`): *periodic-plus-smooth decomposition* (Moisan 2011)
    removes what's left of the edge mismatch. Colour maps work on log-luminance
    (lighting becomes additive, so **Flatten** removes it and **Even contrast**
    equalises local contrast, a simple form of Moritz et al. 2017's
    stationarisation) plus colour as a ratio to luminance (bounded, so nothing
    gets tinted). Data maps are handled linearly per channel.
 
-7. **Synth** (Aftermath `bitmap/tile_synth.odin`), for seams without a repeat (or without room to
+7. **Synth** (nailuY `bitmap/tile_synth.odin`), for seams without a repeat (or without room to
    quilt). Shift by half, rebuild a band around the seam coarse-to-fine with
    PatchMatch (Barnes et al. 2009) in an EM loop (Wexler et al. 2007). Copies
    come only from the trusted centre, and when a repeat is known, only from
@@ -159,14 +159,14 @@ The papers behind each step are listed under [References](#references).
    (completeness). The final level copies each pixel from its best match and
    records a source map; screened Poisson blends it; the image is shifted back.
 
-**Material sets** (Aftermath `bitmap/tile_material.odin`): the colour map drives every decision.
+**Material sets** (nailuY `bitmap/tile_material.odin`): the colour map drives every decision.
 Every other map gets the same straightening, crop, quilt cuts, Synth source
 map and blends. Normal maps are re-normalised. On a test set, the tiled normal
 map agrees with normals derived from the tiled height map to within ~0.8°.
 
 **Output**: PNG with the source's channel count and bit depth. 16-bit inputs
 (height maps) stay 16-bit, via a small built-in PNG/DEFLATE writer
-(Aftermath `bitmap/tile_png16.odin`), because stb only writes 8-bit.
+(nailuY `bitmap/tile_png16.odin`), because stb only writes 8-bit.
 
 Everything is multithreaded and **deterministic**: same input, settings and
 seed give byte-identical output on any machine.
@@ -176,11 +176,11 @@ seed give byte-identical output on any machine.
 | File | Contents |
 |---|---|
 | `main.odin` | CLI, GUI (raylib/raygui), background job, selection |
-| `theme.odin` | The amber palette, Aftermath ui set-up, settings between sessions (`gui.ini`) |
+| `theme.odin` | The amber palette, nailuY ui set-up, settings between sessions (`gui.ini`) |
 | `themes/` | The built-in Dark and Light theme files |
 | `lang/` | Translations (`.po`, built in) and the template `tileit.pot` |
 
-The tiling engine is Aftermath's (`Aftermath/bitmap`, the `tile_*.odin` files):
+The tiling engine is nailuY's (`nailu/bitmap`, the `tile_*.odin` files):
 
 | File | Contents |
 |---|---|
@@ -194,8 +194,8 @@ The tiling engine is Aftermath's (`Aftermath/bitmap`, the `tile_*.odin` files):
 | `tile_winimage.odin` | JPEG (and other) decoding via Windows GDI+, where stb can't read them |
 | `tile_fft.odin` | Radix-2 + Bluestein FFT (any size), 2D threaded |
 
-The deterministic `parallel_for` is Aftermath's `par`; the Open / Save As dialogs
-are Aftermath's `platform` (Win32 on Windows; zenity, kdialog or osascript
+The deterministic `parallel_for` is nailuY's `par`; the Open / Save As dialogs
+are nailuY's `platform` (Win32 on Windows; zenity, kdialog or osascript
 elsewhere), with TileIT's filters and titles from `main.odin`.
 
 Debug: `-define:TILEIT_TRACE=true` logs solver iterations, repeat candidates
@@ -213,7 +213,7 @@ and saves screenshots; `TILEIT_THEME`, `TILEIT_LANG`, `TILEIT_MENU`, `TILEIT_TIP
 - No EXR / HDR output (PNG 8/16-bit only).
 - On Windows JPEGs are decoded by Windows (GDI+): raylib links its own copy
   of stb_image without JPEG support, which shadows stb's. On Linux and macOS
-  TileIT reads images with Aftermath's private stb_image, which reads JPEG.
+  TileIT reads images with nailuY's private stb_image, which reads JPEG.
 - The selection overlay is drawn axis-aligned on the original photo even when
   the photo was straightened.
 - Outside Windows the dialogs need zenity or kdialog (Linux) or osascript

@@ -9,22 +9,22 @@ builds and runs the self-test on all three.
 Every build gives bit-identical results: the same model and settings give the
 same UVs on any platform.
 
-OzoneUV uses [Aftermath](../Aftermath/README.md), the library it shares with
+OzoneUV uses [nailuY](../nailu/README.md), the library it shares with
 TileIT, from the folder next to it: every build passes
-`-collection:aftermath=../Aftermath` (the build scripts do it for you).
+`-collection:nailu=../nailu` (the build scripts do it for you).
 
 ## Windows
 
 Needs the Odin compiler (`dev-2026-10`, the version the releases are made
-with). The C and C++ libraries (xatlas, ufbx, stb_image) are Aftermath's and
+with). The C and C++ libraries (xatlas, ufbx, stb_image) are nailuY's and
 prebuilt in the repository.
 
 ```
-odin build . -collection:aftermath=../Aftermath -out:OzoneUV.exe -o:speed -resource:assets/OzoneUV.rc
+odin build . -collection:nailu=../nailu -out:OzoneUV.exe -o:speed -resource:assets/OzoneUV.rc
 ```
 
 - `build_release.bat` makes the release build in `release\`.
-- `build_deps.bat` rebuilds the C libraries, through Aftermath's (needs Visual
+- `build_deps.bat` rebuilds the C libraries, through nailuY's (needs Visual
   Studio's C++ tools).
 - `build_dll.bat` builds `ozoneuv.dll` into `release\` (see `docs/dll.md`).
 - `tools\make_logo.ps1` redraws the icon from `OzoneUV_Logo.svg`.
@@ -53,14 +53,14 @@ Linux.
 **3. Build and check:**
 
 ```
-git clone https://github.com/LaguzEntertainment/Aftermath.git
-cd Aftermath/Ozone
-./build.sh release       # release/OzoneUV (builds Aftermath's C libraries first)
+git clone https://github.com/LaguzEntertainment/nailuY.git
+cd nailu/Ozone
+./build.sh release       # release/OzoneUV (builds nailuY's C libraries first)
 ./release/OzoneUV --selftest
 ```
 
 `--selftest` should end with `all passed`. `./build.sh` without `release`
-makes a debug build in `out/`. The C libraries (Aftermath's xatlas, ufbx and
+makes a debug build in `out/`. The C libraries (nailuY's xatlas, ufbx and
 stb_image, and on Linux Odin's vendor:stb) are only rebuilt when they are
 missing or their sources changed; `./build_deps.sh force` rebuilds them.
 

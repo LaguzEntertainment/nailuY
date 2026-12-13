@@ -9,7 +9,7 @@ package ozone
 // unpaired electron as a dot by the central atom, the charge as a minus sign.
 
 import "core:math"
-import "aftermath:ui"
+import "nailu:ui"
 import "core:math/linalg"
 import rl "vendor:raylib"
 

@@ -107,7 +107,7 @@ Works on the last unwrap's result (not on the file's own UVs).
 - Re-pack selection: the selected charts are placed, at their current size,
   into the space the other charts leave free (lowest, then leftmost place,
   quarter turns with Rotate on, Padding kept). Fails without changes when a
-  chart does not fit. `pack_into_free_space` in Aftermath uv/packer.odin: the fixed
+  chart does not fit. `pack_into_free_space` in nailuY uv/packer.odin: the fixed
   charts are rasterised into the packer's grid at the texels their
   fractional position touches.
 - Ctrl+Z undoes edits and brush strokes in the order they were made (up to

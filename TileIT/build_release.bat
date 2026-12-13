@@ -9,10 +9,10 @@ rem Bounds checks stay on on purpose: a clean error beats silent memory
 rem corruption on an unexpected input, and they cost little here.
 
 if not exist release mkdir release
-odin build . -collection:aftermath=..\Aftermath -out:release\tileit.exe -subsystem:windows -o:speed -disable-assert -vet ^
+odin build . -collection:nailu=..\nailu -out:release\tileit.exe -subsystem:windows -o:speed -disable-assert -vet ^
   -extra-linker-flags:"/DEBUG:NONE /OPT:REF /OPT:ICF"
 if errorlevel 1 exit /b 1
-odin build . -collection:aftermath=..\Aftermath -out:release\tileit-cli.exe -o:speed -disable-assert -vet ^
+odin build . -collection:nailu=..\nailu -out:release\tileit-cli.exe -o:speed -disable-assert -vet ^
   -extra-linker-flags:"/DEBUG:NONE /OPT:REF /OPT:ICF"
 if errorlevel 1 exit /b 1
 if exist release\tileit.pdb del release\tileit.pdb

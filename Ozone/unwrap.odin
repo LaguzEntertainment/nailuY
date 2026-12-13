@@ -16,12 +16,12 @@ import "core:os"
 import "core:strconv"
 import "core:sync"
 import "core:time"
-import "aftermath:spatial"
-import "aftermath:bake"
-import "aftermath:mesh"
-import "aftermath:uv"
-import "aftermath:uv/xatlas"
-import "aftermath:gpu"
+import "nailu:spatial"
+import "nailu:bake"
+import "nailu:mesh"
+import "nailu:uv"
+import "nailu:uv/xatlas"
+import "nailu:gpu"
 
 // How the seams are searched for. All three give the same kind of charts;
 // see docs/speed-research.md.
@@ -33,13 +33,13 @@ Seam_Mode :: enum i32 {
 SEAM_MODE_NAMES := []string{"xatlas", "xatlas fast", "OzoneUV"}
 
 Unwrap_Params :: struct {
-	using pack: Pack_Options, // resolution, padding, rotation, up, packer, density, materials, stack tile (Aftermath uv)
+	using pack: Pack_Options, // resolution, padding, rotation, up, packer, density, materials, stack tile (nailuY uv)
 	quality:    f32, // 0 = fewest seams .. 1 = least stretch
 	mode:       Seam_Mode,
 	flatten:    Flatten,
 	hide:       f32,     // 0..1: how strongly seams are pulled into hidden places (OzoneUV)
 	pack_cuts:  Pack_Cuts, // cut charts that hold the packing back (boxcut.odin)
-	texture_edges: f32,   // 0..1: pull seams onto colour edges of the model's own texture (Aftermath bake/texedges.odin)
+	texture_edges: f32,   // 0..1: pull seams onto colour edges of the model's own texture (nailuY bake/texedges.odin)
 	feature_lines: f32,   // 0..1: pull seams onto valleys and ridges of the surface (featurelines.odin)
 	parts:      Parts_Mode, // cut the model into texturable parts first (parts.odin)
 	stack:      bool,       // identical pieces share their UV space (stack.odin)
@@ -49,10 +49,10 @@ Unwrap_Params :: struct {
 	plates:     bool,        // thin plates (a pull tab, a card) get front, back and edge charts (plates.odin)
 	file_uv_seams: bool,     // the file's own UV seams are kept as seams (fileseams.odin)
 	hard_edges: bool,        // the file's hard edges (split normals) are seams (fileseams.odin)
-	keep_polygons: bool,     // the file's quads / polygons stay whole: no seam along their diagonals (Aftermath model/quads.odin)
+	keep_polygons: bool,     // the file's quads / polygons stay whole: no seam along their diagonals (nailuY model/quads.odin)
 	follow_field: f32,       // 0..1: seams follow the cross field, as in pattern making (crossfield.odin)
 	only_my_seams: bool,     // no seams but the painted ones and the file's (if taken): no automatic cuts; a piece that can't lie flat gets only the cut it needs
-	straighten: f32,         // > 0: strips (walls, bevels, rims cut open) laid straight if that adds at most this much stretch (0.05 = 5%) (Aftermath uv/straighten.odin)
+	straighten: f32,         // > 0: strips (walls, bevels, rims cut open) laid straight if that adds at most this much stretch (0.05 = 5%) (nailuY uv/straighten.odin)
 	darts: bool,             // a dart (slit) instead of a split where that is enough and cheaper (cut.odin)
 	sym_seams: bool,         // mirror-symmetric pieces get mirrored seams (symseams.odin); the plane itself stays open
 }
@@ -129,7 +129,7 @@ Atlas_Cache :: struct {
 	hidden: int,         // hidden charts stacked or shrunk
 	plates: int,         // thin plates given front, back and edge charts
 	forced: int,         // "Only my seams": charts that needed a cut to lie flat
-	straightened: int,   // strips laid straight (Aftermath uv/straighten.odin)
+	straightened: int,   // strips laid straight (nailuY uv/straighten.odin)
 	file_seams: File_Seams, // seams taken from the file
 }
 
@@ -141,7 +141,7 @@ atlas_cache_destroy :: proc(c: ^Atlas_Cache) {
 }
 
 Unwrap_Result :: struct {
-	using atlas: Uv_Atlas, // the packed charts (Aftermath uv.Atlas)
+	using atlas: Uv_Atlas, // the packed charts (nailuY uv.Atlas)
 	ms:           f64,
 	repacked:     bool, // charts came from the cache; only packing ran
 	pack_cuts:    int,  // cuts made to pack tighter (boxcut.odin)
@@ -150,7 +150,7 @@ Unwrap_Result :: struct {
 	plates:       int,  // thin plates given front, back and edge charts (plates.odin)
 	forced_cuts:  int,  // "Only my seams": charts that needed a cut nobody painted, to lie flat at all (closed, rings, handles)
 	file_seams:   File_Seams, // seams taken from the file (fileseams.odin)
-	straightened: int,  // strips laid straight (Aftermath uv/straighten.odin)
+	straightened: int,  // strips laid straight (nailuY uv/straighten.odin)
 	lscm_failed:  int,  // charts LSCM could not flatten (kept xatlas's shape)
 	slim_iterations: int, // total SLIM iterations over all charts
 	slim_tutte:      int, // charts where SLIM had to start from Tutte (LSCM had flips)
@@ -392,7 +392,7 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 			} else do cache.ozone = ozone_cut(m, params.quality, params.hide, up_vector(params.up), cut_marks, guide, params.texture_edges, lines, params.feature_lines, params.follow_field > 0 && auto ? &field : nil, params.follow_field, params.only_my_seams, params.darts)
 			phase_mark("cutting and flattening")
 			cache.forced = cache.ozone.forced_cuts
-			// Strips laid straight (Aftermath uv/straighten.odin), before stacking copies them.
+			// Strips laid straight (nailuY uv/straighten.odin), before stacking copies them.
 			cache.straightened = 0
 			if params.straighten > 0 {
 				arena: mem.Dynamic_Arena
@@ -659,7 +659,7 @@ phase_mark :: proc(what: string) {
 
 phase_start :: proc() { phase_t = time.tick_now() }
 
-// The cross field's alignment weight: Aftermath's default, or
+// The cross field's alignment weight: nailuY's default, or
 // OZONE_FIELD_LAMBDA to try others.
 field_lambda :: proc() -> f64 {
 	if s := os.get_env("OZONE_FIELD_LAMBDA", context.temp_allocator); s != "" {

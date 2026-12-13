@@ -15,12 +15,12 @@ import "core:path/filepath"
 import "core:strconv"
 import "core:strings"
 import "core:time"
-import "aftermath:bake"
-import "aftermath:model"
-import "aftermath:mesh"
+import "nailu:bake"
+import "nailu:model"
+import "nailu:mesh"
 
 main :: proc() {
-	// OZONE_DEBUG=1: Aftermath's diagnostics (cross field, feature lines, hidden
+	// OZONE_DEBUG=1: nailuY's diagnostics (cross field, feature lines, hidden
 	// faces, stacking) on the console.
 	if os.get_env("OZONE_DEBUG", context.temp_allocator) != "" do context.logger = log.create_console_logger(.Debug)
 	all := utf8_args()

@@ -1,7 +1,7 @@
 package ozone
 
 // Hidden faces (faces in contact with another surface, which nobody can see)
-// come from Aftermath (spatial.hidden_faces). Their borders with visible
+// come from nailuY (spatial.hidden_faces). Their borders with visible
 // faces become seams, so hidden areas get charts of their own, which are then
 //   - Shrink: packed at a tenth of the size in each direction (1% of the
 //     texture space), or

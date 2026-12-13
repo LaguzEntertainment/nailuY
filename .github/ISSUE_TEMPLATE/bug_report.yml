@@ -60,7 +60,7 @@ body:
         - Library (ozoneuv.dll)
         - TileIT (window)
         - TileIT (command line)
-        - Aftermath (the library itself)
+        - nailuY (the library itself)
   - type: textarea
     id: log
     attributes:

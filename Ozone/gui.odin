@@ -9,7 +9,7 @@ package ozone
 // own viewport.
 
 import "core:c"
-import "aftermath:ui"
+import "nailu:ui"
 import "core:fmt"
 import "core:math"
 import "core:math/linalg"
@@ -22,10 +22,10 @@ import "core:thread"
 import "core:time"
 import rl "vendor:raylib"
 import rlgl "vendor:raylib/rlgl"
-import "aftermath:bake"
-import "aftermath:model"
-import "aftermath:bitmap"
-import amesh "aftermath:mesh" // "mesh" is App.mesh here
+import "nailu:bake"
+import "nailu:model"
+import "nailu:bitmap"
+import amesh "nailu:mesh" // "mesh" is App.mesh here
 
 View :: enum i32 { Checker, Texture, Stretch, Charts, Hidden, Lines, Field }
 VIEW_NAMES := []string{"Checker", "Texture", "Stretch", "Charts", "Hidden", "Lines", "Field"}
@@ -475,7 +475,7 @@ is_image_path :: proc(path: string) -> bool {
 }
 
 load_texture :: proc(app: ^App, path: string) {
-	// Aftermath's own stb_image (bitmap): also progressive JPEGs, always RGBA.
+	// nailuY's own stb_image (bitmap): also progressive JPEGs, always RGBA.
 	img := bitmap.load(path) or_else bitmap.Image{}
 	defer bitmap.destroy(&img)
 	tex: rl.Texture2D
@@ -1050,7 +1050,7 @@ gui :: proc(initial_file := "", autotest_out := "", autotest_texture := "") {
 			}
 		}
 	}
-	defer if !autotest do gui_prefs_save({window = {f32(rl.GetScreenWidth()), f32(rl.GetScreenHeight())}, panel_w = pane_panel_w, split = pane_split, theme = f32(ui.theme_choice) + 1, language = ui.lang_code, mirror = f32(ui.mirror_mode) + 1, panes = {f32(pane_order[0]) + 1, f32(pane_order[1]) + 1, f32(pane_order[2]) + 1}, arrows = pane_arrows_hidden ? 2 : 1, auto_unwrap = app.auto_unwrap ? 1 : 2, images = f32(image_format) + 1, theme_file = ui.theme_path, background = panel_bg_user})
+	defer if !autotest do gui_prefs_save({window = {f32(rl.GetScreenWidth()), f32(rl.GetScreenHeight())}, panel_w = pane_panel_w, split = pane_split, theme = f32(ui.theme_choice) + 1, language = ui.lang_code, mirror = f32(ui.mirror_mode) + 1, panes = {f32(pane_order[0]) + 1, f32(pane_order[1]) + 1, f32(pane_order[2]) + 1}, arrows = pane_arrows_hidden ? 2 : 1, auto_unwrap = app.auto_unwrap ? 1 : 2, images = f32(image_format) + 1, theme_file = ui.theme_path, background = ui.panel_bg_user})
 	frame, phase := 0, 0
 
 	for !rl.WindowShouldClose() {
@@ -1415,7 +1415,7 @@ gui :: proc(initial_file := "", autotest_out := "", autotest_texture := "") {
 		}
 		rl.BeginScissorMode(i32(area_p.x), i32(area_p.y), i32(area_p.width), i32(area_p.height))
 		panel_blocked_before := ui.ui_mouse_blocked
-		panel_bg_draw(&app, area_p) // a picture behind the panel (Theme menu, or the theme's panel_image)
+		if why := ui.panel_bg_draw(area_p); why != "" do set_status(&app, "Can't load the panel background image %s", why) // a picture behind the panel (Theme menu, or the theme's panel_image)
 		if !rl.CheckCollisionPointRec(mouse, area_p) { rl.GuiLock(); ui.ui_mouse_blocked = true } // parts scrolled out of sight (under the result line too): no hover, no tooltips
 		p := panel_begin(area_p.x, area_p.y - app.panel_scroll, area_p.width)
 		ozone := app.params.mode == .Ozone

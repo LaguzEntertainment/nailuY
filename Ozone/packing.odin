@@ -1,13 +1,13 @@
 package ozone
 
-// Packing through Aftermath's packer (uv/pack.odin, uv/packer.odin), with
+// Packing through nailuY's packer (uv/pack.odin, uv/packer.odin), with
 // what only OzoneUV does around it: cutting charts that hold the packing
 // back (boxcut.odin) and its debug output.
 
 import "core:fmt"
 import "core:math"
 import "core:os"
-import "aftermath:uv"
+import "nailu:uv"
 
 // Packs the charts and fills the UV parts of `r` (then measures it).
 // `layout` (may be nil) keeps the layout for stable repacks (OzoneUV packer).
@@ -33,7 +33,7 @@ pack_uv_charts :: proc(m: Mesh, c: Uv_Charts, params: Unwrap_Params, r: ^Unwrap_
 	return uv.pack_xatlas(m, c.charts, params.pack, &r.atlas)
 }
 
-// Aftermath's own packer (uv.pack_own), with OzoneUV's box cut before the
+// nailuY's own packer (uv.pack_own), with OzoneUV's box cut before the
 // packing into one square.
 pack_ozone :: proc(m: Mesh, c: Uv_Charts, params: Unwrap_Params, r: ^Unwrap_Result, layout: ^Pack_Layout, stable: bool) -> string {
 	// A fixed texel density, or one square per material: packed tile by tile

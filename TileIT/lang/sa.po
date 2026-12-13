@@ -1,4 +1,4 @@
-# TileIT: Sanskrit (complete draft; Devanagari is shaped by Aftermath's ui). A scholar's review is welcome. docs/translating.md says how to change it.
+# TileIT: Sanskrit (complete draft; Devanagari is shaped by nailuY's ui). A scholar's review is welcome. docs/translating.md says how to change it.
 msgid ""
 msgstr ""
 "Project-Id-Version: TileIT\n"

@@ -17,7 +17,7 @@ The file has five sections:
 
 ## 1. Implemented
 
-### Flattening (Aftermath `uv/lscm.odin`, `uv/slim.odin`)
+### Flattening (nailuY `uv/lscm.odin`, `uv/slim.odin`)
 
 | Source | Used for |
 |---|---|
@@ -112,7 +112,7 @@ The file has five sections:
 |---|---|
 | P. V. Sander, J. Snyder, S. J. Gortler, H. Hoppe. *Texture Mapping Progressive Meshes.* SIGGRAPH 2001. | L2 stretch metric and its normalisation; also the per-triangle stretch behind the "over 10%" and "worst" figures |
 
-### Packing (Aftermath `uv/packer.odin`)
+### Packing (nailuY `uv/packer.odin`)
 
 | Source | Used for |
 |---|---|

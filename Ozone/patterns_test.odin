@@ -5,7 +5,7 @@ package ozone
 
 import "core:fmt"
 import "core:math"
-import "aftermath:mesh"
+import "nailu:mesh"
 
 bars_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args: ..any), failures: ^int) {
 	fmt.println("frames: bars apart at their joints")

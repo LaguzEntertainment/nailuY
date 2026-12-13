@@ -1,6 +1,6 @@
 # Straightening strips
 
-Aftermath `uv/straighten.odin` (OzoneUV calls it from `lscm.odin`). Setting: UNWRAP, Strips, Straighten (CLI `--straighten [L]`).
+nailuY `uv/straighten.odin` (OzoneUV calls it from `lscm.odin`). Setting: UNWRAP, Strips, Straighten (CLI `--straighten [L]`).
 Off by default.
 
 ## What it does

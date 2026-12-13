@@ -6,7 +6,7 @@ package ozone
 // unwrap yet, the file's own UVs are measured the same way.
 
 import "core:fmt"
-import "aftermath:ui"
+import "nailu:ui"
 import rl "vendor:raylib"
 
 @(private = "file")

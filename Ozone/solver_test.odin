@@ -1,7 +1,7 @@
 package ozone
 
-// Tests and benchmark for the sparse solver (Aftermath solve/sparse.odin, Aftermath solve/ordering.odin,
-// Aftermath solve/cholesky.odin, Aftermath solve/cg.odin). Run by --selftest and --bench-solver.
+// Tests and benchmark for the sparse solver (nailuY solve/sparse.odin, nailuY solve/ordering.odin,
+// nailuY solve/cholesky.odin, nailuY solve/cg.odin). Run by --selftest and --bench-solver.
 
 import "core:fmt"
 import "core:math"
@@ -11,14 +11,14 @@ import "core:os"
 import "core:path/filepath"
 import "core:strings"
 import "core:time"
-import "aftermath:spatial"
-import "aftermath:solve"
-import "aftermath:model"
-import "aftermath:bitmap"
-import "aftermath:bake"
-import "aftermath:mesh"
-import "aftermath:uv"
-import "aftermath:gpu"
+import "nailu:spatial"
+import "nailu:solve"
+import "nailu:model"
+import "nailu:bitmap"
+import "nailu:bake"
+import "nailu:mesh"
+import "nailu:uv"
+import "nailu:gpu"
 
 // Triplets of (graph Laplacian of a w x h grid) + shift * I.
 @(private = "file")
@@ -176,7 +176,7 @@ solver_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args
 		check(failures, ok && perm_ok && relative_residual(sa.matrix_, x, b) < 1e-12, "disconnected parts: valid ordering, residual %.1e", relative_residual(sa.matrix_, x, b))
 	}
 
-	// 5. Big systems (Aftermath solve/supernodal.odin): same answer as the up-looking factor,
+	// 5. Big systems (nailuY solve/supernodal.odin): same answer as the up-looking factor,
 	//    and the same bits with one thread or several.
 	{
 		w := 160
@@ -1574,7 +1574,7 @@ weld_cracks_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string,
 	check(failures, merged2 == 0 && len(two.positions) == n_before, "two touching shells, borders running the same way: %d vertices merged (0)", merged2)
 }
 
-// The GPU (Aftermath gpu) changes nothing but the time: a model with charts big
+// The GPU (nailuY gpu) changes nothing but the time: a model with charts big
 // enough to be rasterised there, unwrapped with and without it, gives the
 // very same UVs, bit for bit. Without a usable GPU both runs are on the CPU.
 gpu_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args: ..any), failures: ^int) {
@@ -1599,7 +1599,7 @@ gpu_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args: .
 	check(failures, same && (!used || on_gpu > 0), "unwrapped with and without the GPU: %d rasterisations on the GPU, UVs identical %v (%d charts, packed %.0f%%)", on_gpu, same, r1.chart_count, r1.utilization * 100)
 }
 
-// Straightening (Aftermath uv/straighten.odin): half of a leaning wall (a cone's slice,
+// Straightening (nailuY uv/straighten.odin): half of a leaning wall (a cone's slice,
 // 48 segments, 3 rows) unrolls to an arc; straightened, its long sides lie on
 // two horizontal lines, no triangle is flipped, the stretch stays in the
 // limit, the same twice over, and the packer keeps it horizontal. Half of a

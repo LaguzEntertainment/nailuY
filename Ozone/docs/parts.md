@@ -78,10 +78,10 @@ happens to cross.
   splits): for each pair of touching parts, the faces within a band around
   their border may change between the two; the border becomes the minimum
   cut through the band. Dinic's max-flow is shared with the cutter
-  (`Aftermath/graph/mincut.odin`).
+  (`nailu/graph/mincut.odin`).
 - **Edge cost:** length / (1 + s / mean s), with s the edge's strength: the
   colour difference of its faces, the feature line, and the texture's own
-  colour edge (Canny, `Aftermath/bake/texedges.odin`; computed whenever Parts is on). Short
+  colour edge (Canny, `nailu/bake/texedges.odin`; computed whenever Parts is on). Short
   paths along the outline are cheapest.
 - **Band:** 1.5% of the model's size on each side, at most half a part's mean
   width, so small parts (buttons) can't be cut away. Pairs split by a material

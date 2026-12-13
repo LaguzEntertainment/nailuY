@@ -16,7 +16,7 @@ package ozone
 // made of many segments (a ring handle) turns by less per joint, or folds
 // across it, so it stays whole.
 //
-// Polygons are the file's (Aftermath model/quads.odin); a mesh of triangles pairs each
+// Polygons are the file's (nailuY model/quads.odin); a mesh of triangles pairs each
 // triangle with the coplanar neighbour across its longest shared edge (the
 // diagonal of a quad).
 //
@@ -28,7 +28,7 @@ import "core:fmt"
 import "core:math"
 import "core:os"
 import "core:math/linalg"
-import "aftermath:model"
+import "nailu:model"
 
 BAR_ASPECT :: 4.0   // long / short side of a bar's face
 BAR_FOLD :: 10.0    // degrees: faces of one frame lie (nearly) in one plane across a joint

@@ -11,9 +11,9 @@ import "core:thread"
 import "core:time"
 import rl "vendor:raylib"
 import rlgl "vendor:raylib/rlgl"
-import "aftermath:bitmap"
-import "aftermath:platform"
-import "aftermath:ui"
+import "nailu:bitmap"
+import "nailu:platform"
+import "nailu:ui"
 
 main :: proc() {
 	args := os.args[1:]
@@ -54,7 +54,8 @@ tileit IN OUT [options]     make IN tileable, write OUT (.png)
   --scale S                 flatten/even blur size, fraction of short side (default 0.15)
   --even E                  even out local contrast 0..1 (default 0)
   --size S                  output size: input (default: same as the selection or
-                            photo), fitted (as fitted to repeats), 1024, 2048, 4096
+                            photo), fitted (as fitted to repeats), 1024, 2048, 4096,
+                            or WxH (e.g. 3000x2000) of your own
   --preview PATH            also write a 3x3 tiled preview
 tileit --set FILE [options] tile a whole material set: finds FILE's siblings
                             (Color/Normal/Roughness/Height/AO/...) and writes
@@ -177,6 +178,21 @@ cli :: proc(args: []string) -> int {
 	return 0
 }
 
+// A size for --size: "WxH", or one number for a square.
+@(private = "file")
+size_pair :: proc(s: string) -> (w, h: int, ok: bool) {
+	parts := strings.split(s, "x", context.temp_allocator)
+	if len(parts) == 1 do parts = strings.split(s, "X", context.temp_allocator)
+	if len(parts) == 1 {
+		n, nok := strconv.parse_int(parts[0])
+		return n, n, nok && n > 0
+	}
+	if len(parts) != 2 do return
+	a, aok := strconv.parse_int(parts[0])
+	b, bok := strconv.parse_int(parts[1])
+	return a, b, aok && bok && a > 0 && b > 0
+}
+
 parse_options :: proc(args: []string) -> (params: bitmap.Tile_Params, preview: string, ok: bool) {
 	params = bitmap.DEFAULT_PARAMS
 	for i := 0; i < len(args); i += 1 {
@@ -192,7 +208,10 @@ parse_options :: proc(args: []string) -> (params: bitmap.Tile_Params, preview: s
 			case "1024", "1k", "1K": params.out_size = .S1K
 			case "2048", "2k", "2K": params.out_size = .S2K
 			case "4096", "4k", "4K": params.out_size = .S4K
-			case: fmt.eprintln("--size takes fitted|input|1024|2048|4096"); return
+			case:
+				if w, h, sok := size_pair(args[i + 1]); sok {
+					params.out_size, params.out_w, params.out_h = .Custom, w, h
+				} else { fmt.eprintln("--size takes fitted|input|1024|2048|4096|WxH"); return }
 			}
 		case "--preview": preview = args[i + 1]
 		case "--band":    params.band = f32(strconv.parse_f64(args[i + 1]) or_else 0.06)
@@ -375,7 +394,7 @@ selftest :: proc() -> int {
 // layout), the input and the tiled output side by side, the menu bar on
 // top and the status line below. Drop a texture (or a whole material set)
 // in, "Tile it", see the result tiled. Every control has a tooltip; the
-// look, the language and the layout come from Aftermath's ui, as in OzoneUV.
+// look, the language and the layout come from nailuY's ui, as in OzoneUV.
 
 // A GPU texture showing one image; the image itself lives elsewhere.
 Pane :: struct {
@@ -429,6 +448,8 @@ App :: struct {
 	drag_from:     [2]int, // Creating: start corner; Moving: grab offset (image px)
 	panel_scroll:  f32, // how far the settings panel is scrolled down
 	panel_h:       f32, // the panel's content height (last frame)
+	crop_edit, crop_seen: [2]f32, // the typed crop W x H, and what was last applied
+	out_edit, out_seen:   [2]f32, // the typed output W x H, and what was last applied
 }
 
 // The status line: translated (tr); the arguments as they are. A
@@ -540,7 +561,7 @@ poll_job :: proc(app: ^App) {
 	if app.rerun || app.params != app.last_params do start_job(app)
 }
 
-// File dialog filters (Aftermath platform: the Windows form, on every system).
+// File dialog filters (nailuY platform: the Windows form, on every system).
 OPEN_FILTER :: "Images (png, jpg, tga, bmp, psd, hdr)\x00*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.psd;*.hdr\x00All files\x00*.*\x00"
 SAVE_FILTER :: "PNG image\x00*.png\x00"
 
@@ -682,13 +703,17 @@ input_selection :: proc(app: ^App, in_rect: rl.Rectangle) {
 			x0, y0 := min(app.drag_from.x, mx), min(app.drag_from.y, my)
 			w_, h_ := abs(mx - app.drag_from.x), abs(my - app.drag_from.y)
 			if rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT) {
-				// Square, growing from the start corner.
+				// Square, growing from the start corner; the image's border on
+				// each side the drag goes towards caps its size (so the square
+				// stays square and stays on the start corner).
 				s := max(w_, h_)
-				w_, h_ = s, s
+				if mx < app.drag_from.x do s = min(s, app.drag_from.x)
+				else do s = min(s, app.input.w - app.drag_from.x)
+				if my < app.drag_from.y do s = min(s, app.drag_from.y)
+				else do s = min(s, app.input.h - app.drag_from.y)
 				x0 = mx < app.drag_from.x ? app.drag_from.x - s : app.drag_from.x
 				y0 = my < app.drag_from.y ? app.drag_from.y - s : app.drag_from.y
-				x0, y0 = clamp(x0, 0, app.input.w), clamp(y0, 0, app.input.h)
-				w_, h_ = min(w_, app.input.w - x0), min(h_, app.input.h - y0)
+				w_, h_ = s, s
 			}
 			app.params.region = {x0, y0, w_, h_}
 		case .Moving:
@@ -820,6 +845,24 @@ settings_panel :: proc(app: ^App, x, y, w: f32) -> f32 {
 				app.params.region = {(img.w - cw) / 2, (img.h - ch) / 2, cw, ch}
 			}
 		}
+		ui.ui_why = "open an image first"
+		panel_field(&p, "Crop size", "The exact width and height of the part to use, typed (centred; drag on the input to move it).", has_input)
+		if has_input {
+			img := app.set[0].img
+			// The typed values live in the App: a typed number may arrive after this frame.
+			apply_crop :: proc(app: ^App, img: bitmap.Float_Image) {
+				w, h := clamp(int(app.crop_edit.x), 1, img.w), clamp(int(app.crop_edit.y), 1, img.h)
+				app.params.region = w == img.w && h == img.h ? {} : {(img.w - w) / 2, (img.h - h) / 2, w, h}
+				app.params.crop = 0 // the region overrides it
+			}
+			if app.crop_seen != ([2]f32{}) && app.crop_edit != app.crop_seen do apply_crop(app, img)
+			app.crop_edit = {f32(app.params.region[2] > 0 ? app.params.region[2] : img.w), f32(app.params.region[3] > 0 ? app.params.region[3] : img.h)}
+			app.crop_seen = app.crop_edit
+			panel_number(&p, &app.crop_edit.x, 1, f32(img.w), fmt.tprintf("%d", int(app.crop_edit.x)), "Width of the part used.", true, widest = "00000", step = 1)
+			panel_number(&p, &app.crop_edit.y, 1, f32(img.h), fmt.tprintf("%d", int(app.crop_edit.y)), "Height of the part used.", true, widest = "00000", step = 1)
+			if app.crop_edit != app.crop_seen { apply_crop(app, img); app.crop_seen = app.crop_edit }
+		}
+		ui.ui_why = ""
 	}
 	REPEAT_TIP :: "Find a regular repeat (bricks, tiles, planks) and fit the tile to whole repeats, so the pattern runs on across the seams."
 	panel_field(&p, "Repeat", REPEAT_TIP)
@@ -855,6 +898,40 @@ settings_panel :: proc(app: ^App, x, y, w: f32) -> f32 {
 	size := i32(app.params.out_size)
 	panel_choice(&p, SIZE_LABELS, &size, SIZE_TIPS)
 	app.params.out_size = bitmap.Out_Size(size)
+	// Width and height, always: a number typed makes the choice Custom. As
+	// long as it isn't, the boxes show what the choice gives (the last
+	// result's size, or the input's).
+	{
+		apply_out :: proc(app: ^App) {
+			app.params.out_w = clamp(int(app.out_edit.x), 1, 16384)
+			app.params.out_h = clamp(int(app.out_edit.y), 1, 16384)
+			app.params.out_size = .Custom
+		}
+		if app.out_seen != ([2]f32{}) && app.out_edit != app.out_seen do apply_out(app)
+		w, h := app.params.out_w, app.params.out_h
+		iw, ih := app.input.w, app.input.h // 0 without an input
+		switch app.params.out_size {
+		case .Custom:
+		case .S1K: w, h = 1024, 1024
+		case .S2K: w, h = 2048, 2048
+		case .S4K: w, h = 4096, 4096
+		case .Input:
+			if iw > 0 { w, h = iw, ih }
+			if app.params.region[2] > 0 && app.params.region[3] > 0 && iw > 0 { w, h = min(app.params.region[2], iw), min(app.params.region[3], ih) }
+			else if app.params.crop > 0 && iw > 0 { w, h = min(app.params.crop, iw), min(app.params.crop, ih) }
+		case .Fitted:
+			if app.info.fit_w > 0 && app.info.fit_h > 0 { w, h = app.info.fit_w, app.info.fit_h }
+			else if iw > 0 { w, h = iw, ih }
+			else { w, h = 2048, 2048 }
+		}
+		if w <= 0 || h <= 0 { w, h = 2048, 2048 }
+		app.out_edit = {f32(w), f32(h)}
+		app.out_seen = app.out_edit
+		panel_field(&p, "Custom size", "The saved tile's width and height in pixels, typed: the choice above turns to Custom.")
+		panel_number(&p, &app.out_edit.x, 1, 16384, fmt.tprintf("%d", w), "Width of the saved tile.", true, widest = "00000", step = 1)
+		panel_number(&p, &app.out_edit.y, 1, 16384, fmt.tprintf("%d", h), "Height of the saved tile.", true, widest = "00000", step = 1)
+		if app.out_edit != app.out_seen { apply_out(app); app.out_seen = app.out_edit }
+	}
 
 	panel_section(&p, "VIEW")
 	PREVIEW_TIP :: "How many copies of the result are shown per side, to check the seams."
@@ -888,7 +965,7 @@ settings_panel :: proc(app: ^App, x, y, w: f32) -> f32 {
 // The menu bar
 
 @(private = "file")
-Menu_Action :: enum { None, Tile, Open, Save, Save_As, Quit, Swap }
+Menu_Action :: enum { None, Tile, Open, Save, Save_As, Quit, Swap, Panel_Image, Panel_Image_None }
 
 menu_quit: bool // File > Quit was chosen
 
@@ -909,6 +986,12 @@ menus :: proc(app: ^App) -> []ui.Menu {
 		item("Quit", .Quit))
 	themes := make([dynamic]ui.Menu_Item, context.temp_allocator)
 	ui.theme_menu_items(&themes)
+	no_bg := item("No background image", .Panel_Image_None, ui.panel_bg_user != "", tip = "Back to the theme's own background (or none).")
+	no_bg.check, no_bg.checked = true, ui.panel_bg_path() == ""
+	append(&themes,
+		ui.Menu_Item{separator = true},
+		item("Panel background image...", .Panel_Image, tip = "A picture behind the settings panel."),
+		no_bg)
 	languages := make([dynamic]ui.Menu_Item, context.temp_allocator)
 	ui.language_menu_items(&languages)
 	layout := make([dynamic]ui.Menu_Item, context.temp_allocator)
@@ -944,6 +1027,13 @@ menu_frame :: proc(app: ^App) -> (busy: bool) {
 	case .Save_As: save_output_as(app)
 	case .Quit: menu_quit = true
 	case .Swap: app.swap = !app.swap
+	case .Panel_Image:
+		if path, ok := platform.pick_file_dialog(rl.GetWindowHandle(), tr("Images"), {"png", "jpg", "jpeg", "bmp", "tga"}, tr("A picture for behind the settings panel")); ok {
+			ui.panel_bg_set(path)
+			set_status(app, "Panel background: %s (a theme's panel_image_dim sets how faint it is)", path)
+			delete(path)
+		} else if why := platform.dialog_unavailable(); why != "" do set_status(app, "%s", why)
+	case .Panel_Image_None: ui.panel_bg_set("")
 	}
 	return
 }
@@ -970,6 +1060,9 @@ gui_theme_start :: proc(autotest: bool, prefs: Gui_Prefs) -> string {
 	}
 	// The language first: the theme's font is loaded with its letters.
 	ui.lang_scan()
+	// So the Theme menu lists the theme files from its first open (the menu
+	// scans again whenever it opens).
+	ui.theme_scan()
 	lang_problem := ui.lang_set(lang)
 	problems := ui.theme_choose(choice)
 	if lang_problem != "" do return problems == "" ? lang_problem : strings.concatenate({problems, "; ", lang_problem}, context.temp_allocator)
@@ -1002,6 +1095,7 @@ gui :: proc(initial_file := "", autotest_out := "") {
 	app.swap = prefs.swap == 2
 	app.tile_input = prefs.tile_input == 2
 	if prefs.mirror >= 1 && prefs.mirror <= 3 do ui.mirror_mode = ui.Mirror_Mode(prefs.mirror - 1)
+	if prefs.background != "" do ui.panel_bg_set(prefs.background)
 	set_status(&app, "Drop a texture, or several maps of one material, into the window")
 	if theme_problems != "" do set_status(&app, "Theme: %s", theme_problems)
 	defer if app.job != nil do thread.join(app.job.thread) // let a running job finish before exit
@@ -1009,6 +1103,7 @@ gui :: proc(initial_file := "", autotest_out := "") {
 		window = {f32(rl.GetScreenWidth()), f32(rl.GetScreenHeight())},
 		theme = f32(ui.theme_choice) + 1, language = ui.lang_code, theme_file = ui.theme_path,
 		mirror = f32(ui.mirror_mode) + 1, tiles = app.tiles, swap = app.swap ? 2 : 1, tile_input = app.tile_input ? 2 : 1,
+		background = ui.panel_bg_user,
 	})
 	if initial_file != "" do load_input(&app, {initial_file})
 
@@ -1156,6 +1251,7 @@ gui :: proc(initial_file := "", autotest_out := "") {
 		if !menu_busy && rl.CheckCollisionPointRec(m, panel_area) do app.panel_scroll -= rl.GetMouseWheelMove() * ui.ROW_STEP * 3
 		app.panel_scroll = clamp(app.panel_scroll, 0, max(app.panel_h - panel_area.height, 0))
 		rl.BeginScissorMode(i32(panel_area.x) - 2, i32(panel_area.y), i32(panel_area.width) + 4, i32(panel_area.height))
+		if why := ui.panel_bg_draw(panel_area); why != "" do set_status(&app, "Can't load the panel background image %s", why)
 		app.panel_h = settings_panel(&app, panel_area.x, panel_area.y - app.panel_scroll, panel_area.width)
 		rl.EndScissorMode()
 		if app.panel_h > panel_area.height {

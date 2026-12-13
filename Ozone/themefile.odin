@@ -1,6 +1,6 @@
 package ozone
 
-// OzoneUV's theme: Aftermath's (ui.Theme: the interface's colours and
+// OzoneUV's theme: nailuY's (ui.Theme: the interface's colours and
 // sizes, theme files, the Theme menu) plus the colours of its views (seams,
 // charts, the checker, the Stretch view). docs/gui.md lists every key.
 // Built in: Dark (themes/dark.ini) and Light (themes/light.ini). Blue on
@@ -12,7 +12,7 @@ import "core:fmt"
 import "core:math"
 import "core:os"
 import "core:strings"
-import "aftermath:ui"
+import "nailu:ui"
 import rl "vendor:raylib"
 
 Theme :: struct {
@@ -38,15 +38,15 @@ Theme :: struct {
 // The built-in Dark values, contrast on the background in brackets.
 THEME_DARK :: Theme{
 	base = {
-		background = {2, 4, 10, 255}, // near-black navy
-		panel = {7, 12, 22, 255},
-		panel_hover = {18, 34, 60, 255},
-		text = {100, 185, 255, 255}, // (9.7:1)
-		text_bright = {185, 225, 255, 255}, // (14.9:1)
-		border = {70, 140, 220, 255}, // (5.9:1)
-		text_dim = {95, 130, 180, 255}, // (5.2:1)
-		line_dim = {28, 52, 88, 255},
-		text_on_text = {2, 4, 10, 255}, // (9.9:1 on text)
+		background = {2, 4, 6, 255}, // near-black
+		panel = {7, 9, 12, 255},
+		panel_hover = {8, 13, 9, 255},
+		text = {102, 181, 255, 255},
+		text_bright = {242, 243, 128, 255},
+		border = {51, 94, 159, 255},
+		text_dim = {73, 106, 155, 255},
+		line_dim = {73, 106, 155, 255},
+		text_on_text = {7, 9, 12, 255},
 		font_size = 18,
 		small_size = 15,
 		row_height = 27,
@@ -98,7 +98,7 @@ ozone_theme_keys := [?]ui.Ini_Key{
 	{"stretch_stretched", .Color, offset_of(Theme, stretch_stretched), 0, 0},
 }
 
-// Aftermath's ui learns OzoneUV's name, languages and theme before anything runs.
+// nailuY's ui learns OzoneUV's name, languages and theme before anything runs.
 @(init)
 ui_settings :: proc "contextless" () {
 	context = runtime.default_context()
@@ -155,12 +155,15 @@ gui_theme_start :: proc(autotest: bool) -> string {
 	} else {
 		prefs, _ := gui_prefs_load()
 		if prefs.theme_file != "" do ui.theme_path = strings.clone(prefs.theme_file)
-		if prefs.background != "" do panel_bg_set(prefs.background)
+		if prefs.background != "" do ui.panel_bg_set(prefs.background)
 		choice = ui.theme_startup_choice(prefs.theme)
 	}
 	theme_file_found = ui.theme_file_path() != ""
 	// The language first: the theme's font is loaded with its letters.
 	ui.lang_scan()
+	// So the Theme menu lists the theme files from its first open (the menu
+	// scans again whenever it opens).
+	ui.theme_scan()
 	prefs, _ := gui_prefs_load()
 	lang := autotest ? os.get_env("OZONE_LANG", context.temp_allocator) : prefs.language
 	lang_problem := ui.lang_set(lang)

@@ -1,6 +1,6 @@
 name: build
 
-# The monorepo's CI (Aftermath/DESIGN.md §2): Aftermath's tests, then OzoneUV,
+# The monorepo's CI (nailu/DESIGN.md §2): nailuY's tests, then OzoneUV,
 # TileIT and Adsorption built and run, on Windows, Linux and macOS, and their release
 # zips as artifacts. Runs on every push to main and by hand (Actions -> build
 # -> Run workflow).
@@ -71,19 +71,19 @@ jobs:
         if: runner.os != 'Windows'
         run: sh Ozone/build_deps.sh
 
-      - name: Aftermath tests
-        run: sh Aftermath/test.sh
+      - name: nailuY tests
+        run: sh nailu/test.sh
 
       - name: OzoneUV vet
         working-directory: Ozone
-        run: odin check . -vet -collection:aftermath=../Aftermath
+        run: odin check . -vet -collection:nailu=../nailu
 
       - name: OzoneUV build (Windows)
         if: runner.os == 'Windows'
         working-directory: Ozone
         run: |
           mkdir -p out
-          odin build . -collection:aftermath=../Aftermath -out:out/OzoneUV.exe -o:speed -resource:assets/OzoneUV.rc
+          odin build . -collection:nailu=../nailu -out:out/OzoneUV.exe -o:speed -resource:assets/OzoneUV.rc
 
       - name: OzoneUV build (Linux, macOS)
         if: runner.os != 'Windows'
@@ -98,7 +98,7 @@ jobs:
         working-directory: TileIT
         run: |
           mkdir -p out
-          odin build . -collection:aftermath=../Aftermath -out:out/tileit${{ matrix.ext }} -o:speed -vet
+          odin build . -collection:nailu=../nailu -out:out/tileit${{ matrix.ext }} -o:speed -vet
 
       # The self-test checks the FFT; then one real tiling of a generated
       # texture, in both modes.
@@ -116,7 +116,7 @@ jobs:
         working-directory: Adsorption
         run: |
           mkdir -p out
-          odin build . -collection:aftermath=../Aftermath -out:out/adsorption${{ matrix.ext }} -o:speed -vet
+          odin build . -collection:nailu=../nailu -out:out/adsorption${{ matrix.ext }} -o:speed -vet
 
       # The self-test checks routing, resizing, Bits through a real PNG,
       # presets and names; then one real pack and split, of the texture

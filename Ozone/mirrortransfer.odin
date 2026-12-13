@@ -28,7 +28,7 @@ import "core:math"
 import "core:math/linalg"
 import "core:slice"
 import "core:os"
-import "aftermath:mesh"
+import "nailu:mesh"
 
 // Gives half B of every mirror-split unit whose halves were not stacked
 // vertex for vertex the charts of half A (see the top of the file). `side`,

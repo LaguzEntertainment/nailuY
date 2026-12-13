@@ -35,7 +35,7 @@ All in Odin, with no third-party code:
   - Zero or non-finite pivots are reported.
 - `cg.odin`: Jacobi-preconditioned conjugate gradients, for very large
   systems and as a cross-check.
-- Aftermath `uv/lscm.odin`: LSCM (Lévy et al. 2002), written as conformal energy minus
+- nailuY `uv/lscm.odin`: LSCM (Lévy et al. 2002), written as conformal energy minus
   boundary area, with two pins. `--flatten lscm` (and "Flatten: LSCM" in the
   GUI) re-flattens xatlas's charts with it. Packing is still xatlas's.
 
@@ -94,7 +94,7 @@ next step.
 
 ## 5. SLIM (added the same day)
 
-Aftermath `uv/slim.odin`: SLIM (Rabinovich et al. 2017) on the solver. It works as
+nailuY `uv/slim.odin`: SLIM (Rabinovich et al. 2017) on the solver. It works as
 follows:
 - **Start:** LSCM when that has no flipped triangles, otherwise Tutte
   (Floater 1997).

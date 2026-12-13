@@ -37,7 +37,7 @@ import "core:os"
 import "core:slice"
 import "core:thread"
 import "core:time"
-import "aftermath:model"
+import "nailu:model"
 
 Pack_Cuts :: enum i32 { Off, Few, More }
 PACK_CUT_NAMES := []string{"Off", "Few", "More"}
@@ -443,7 +443,7 @@ box_cut :: proc(m: Mesh, c: Uv_Charts, params: Unwrap_Params) -> (out: Uv_Charts
 	trace := os.get_env("OZONE_TRACE", context.temp_allocator) != ""
 	t_start := time.tick_now()
 	budget := params.pack_cuts == .More ? 1.5 : 1.3
-	poly_first := model.polygon_first_face(m, context.temp_allocator) // the file's polygons (Aftermath model/quads.odin), nil if none
+	poly_first := model.polygon_first_face(m, context.temp_allocator) // the file's polygons (nailuY model/quads.odin), nil if none
 	res := i32(max(params.resolution, 16))
 
 	w := Work{c = uv_charts_clone(c)}

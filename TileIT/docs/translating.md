@@ -1,7 +1,7 @@
 # Translating TileIT
 
 TileIT's interface is translated the same way as OzoneUV's; both use
-Aftermath's `ui` package. OzoneUV's
+nailuY's `ui` package. OzoneUV's
 [translating guide](../../Ozone/docs/translating.md) has the details (the
 rules for `%s` and other codes, fonts, right-to-left languages). What differs:
 
@@ -19,7 +19,7 @@ rules for `%s` and other codes, fonts, right-to-left languages). What differs:
 To make the template after changing the source (from the repository's root):
 
 ```
-odin run tools/potgen -- TileIT TileIT/lang/tileit.pot TileIT Aftermath/ui Aftermath/bitmap/tile_material.odin
+odin run tools/potgen -- TileIT TileIT/lang/tileit.pot TileIT nailu/ui nailu/bitmap/tile_material.odin
 ```
 
 The texts shared with OzoneUV (the Theme, Language and Layout menus) carry

@@ -1,14 +1,14 @@
 package ozone
 
 // Selftest for the export of objects, materials, the lightmap UV set,
-// compacted UVs and leaving stacked copies out (Aftermath model/exportmeta.odin).
+// compacted UVs and leaving stacked copies out (nailuY model/exportmeta.odin).
 
 import "core:fmt"
 import "core:math/linalg"
 import "core:os"
 import "core:path/filepath"
 import "core:strings"
-import "aftermath:model"
+import "nailu:model"
 
 // Two separate, identical cubes: object "A" (material "red") as it is, object
 // "B" (material "blue") with a transform that moves, turns and mirrors it.

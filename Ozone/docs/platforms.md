@@ -9,10 +9,10 @@ gives the same results everywhere. The differences are listed here.
 | | Windows | Linux, macOS |
 |---|---|---|
 | C libraries | `lib/*.lib`, prebuilt in the repository (`build_deps.bat` rebuilds them with MSVC) | `lib/*.a`, built by `build_deps.sh` with `cc` / `c++`; not in the repository |
-| App | `odin build . -collection:aftermath=../Aftermath -out:OzoneUV.exe -o:speed -resource:assets/OzoneUV.rc` | `build.sh` (`out/OzoneUV`), `build.sh release` (`release/OzoneUV`) |
-| C++ runtime | MSVC's, through `xatlas.lib` | `libstdc++` (Linux) or `libc++` (macOS), named in `Aftermath/uv/xatlas/xatlas.odin` |
+| App | `odin build . -collection:nailu=../nailu -out:OzoneUV.exe -o:speed -resource:assets/OzoneUV.rc` | `build.sh` (`out/OzoneUV`), `build.sh release` (`release/OzoneUV`) |
+| C++ runtime | MSVC's, through `xatlas.lib` | `libstdc++` (Linux) or `libc++` (macOS), named in `nailu/uv/xatlas/xatlas.odin` |
 
-The foreign imports in `xatlas.odin`, `Aftermath/model/fbx` and `Aftermath/bitmap/bitmap.odin` pick
+The foreign imports in `xatlas.odin`, `nailu/model/fbx` and `nailu/bitmap/bitmap.odin` pick
 `.lib` on Windows and `.a` elsewhere.
 
 Odin ships its `vendor:stb` libraries (used for the layout PNG) for Windows
@@ -31,7 +31,7 @@ pass it with `auto_cast`, which builds with both.
 ## Continuous integration
 
 The monorepo's `.github/workflows/build.yml` (at the repository root, with
-Aftermath's tests and TileIT) builds on `windows-latest`, `ubuntu-latest` and
+nailuY's tests and TileIT) builds on `windows-latest`, `ubuntu-latest` and
 `macos-latest` with Odin `dev-2026-10` (commit 84bc3fc, the version used on
 Windows), runs `--selftest` and uploads the executable with the licence
 files. On macOS this is an arm64 build: Odin's release has no amd64 macOS
@@ -41,10 +41,10 @@ download.
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
-| GPU rasteriser (Aftermath `gpu`) | Direct3D 11 | none: the CPU (`gpu/gpu_other.odin`), same result | same as Linux |
-| Open / Save As dialogs | Win32 common dialogs (Aftermath `platform/dialogs_windows.odin`) | zenity, else kdialog (`platform/dialogs_other.odin`) | osascript (`platform/dialogs_other.odin`) |
+| GPU rasteriser (nailuY `gpu`) | Direct3D 11 | none: the CPU (`gpu/gpu_other.odin`), same result | same as Linux |
+| Open / Save As dialogs | Win32 common dialogs (nailuY `platform/dialogs_windows.odin`) | zenity, else kdialog (`platform/dialogs_other.odin`) | osascript (`platform/dialogs_other.odin`) |
 | No dialog program | - | the status line says so; drop files into the window or pass them on the command line | same |
-| Command line | UTF-16 from Windows, converted (Aftermath `platform/args_windows.odin`) | UTF-8 as given (`platform/args_other.odin`) | same |
+| Command line | UTF-16 from Windows, converted (nailuY `platform/args_windows.odin`) | UTF-8 as given (`platform/args_other.odin`) | same |
 | UI font | Cascadia Mono, Consolas | DejaVu Sans Mono, Liberation Mono | Andale Mono, Courier New Bold |
 | GUI settings file | `%LOCALAPPDATA%\OzoneUV\gui.ini` | `$XDG_CONFIG_HOME/OzoneUV/gui.ini` (`~/.config` by default) | `~/Library/Application Support/OzoneUV/gui.ini` |
 | Blender (for .blend, USD) | Program Files, Steam | `/usr/bin`, `/usr/local/bin`, `/snap/bin`, then the PATH | `/Applications/Blender.app`, then the PATH |

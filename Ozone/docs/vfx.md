@@ -64,7 +64,7 @@ subdivision interpolates the UVs.
 ## Alembic (.abc)
 
 Our own reader and writer of the Ogawa container (Alembic 1.5 and later), no
-Alembic library (`Aftermath/model/alembic.odin`).
+Alembic library (`nailu/model/alembic.odin`).
 
 - **Import:** every PolyMesh and SubD in the object tree at the first
   sample (animated files: their first frame): `P`, `.faceIndices`,

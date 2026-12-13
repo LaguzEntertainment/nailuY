@@ -36,7 +36,7 @@ import "core:math/linalg"
 import "core:os"
 import "core:slice"
 import "core:strconv"
-import "aftermath:graph"
+import "nailu:graph"
 
 Parts_Mode :: enum i32 { Off, Main, All }
 PARTS_NAMES := []string{"Off", "Main", "All"} // All: every accessory, down to buttons
@@ -44,7 +44,7 @@ PARTS_NAMES := []string{"Off", "Main", "All"} // All: every accessory, down to b
 // Per triangle: its part (0..count-1). nil if parts can't be found (no
 // texture, no lines, no materials) or the mode is Off.
 // `lines`: feature-line strength per corner; `tex_edges`: colour-edge
-// strength of the texture per corner (Aftermath bake/texedges.odin), used to lay borders
+// strength of the texture per corner (nailuY bake/texedges.odin), used to lay borders
 // exactly on the colour edge. Either may be nil.
 find_parts :: proc(m: Mesh, mode: Parts_Mode, lines: []f32, tex_edges: []f32 = nil) -> (part: []i32, count: int) {
 	if mode == .Off do return

@@ -11,7 +11,7 @@ rem libraries in lib\ use the DLL runtime (/MD); Odin's static one stays out.
 setlocal
 cd /d "%~dp0"
 if not exist release mkdir release
-odin build dll -collection:aftermath=..\Aftermath -build-mode:dll -out:release\ozoneuv.dll -o:speed -disable-assert -linker:msvc ^
+odin build dll -collection:nailu=..\nailu -build-mode:dll -out:release\ozoneuv.dll -o:speed -disable-assert -linker:msvc ^
   -extra-linker-flags:"/NODEFAULTLIB:libcmt /DEBUG:NONE /OPT:REF /OPT:ICF"
 if errorlevel 1 exit /b 1
 if exist release\ozoneuv.pdb del release\ozoneuv.pdb

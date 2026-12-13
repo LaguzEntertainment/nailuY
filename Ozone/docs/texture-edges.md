@@ -1,6 +1,6 @@
 # Seams along colour edges of the texture
 
-2026-11-29. Code: `Aftermath/bake/texedges.odin`. Setting: "Texture edges" (GUI, SEAMS
+2026-11-29. Code: `nailu/bake/texedges.odin`. Setting: "Texture edges" (GUI, SEAMS
 row) and `--texture-edges T`, 0..1, default 0 (off).
 
 ## Idea

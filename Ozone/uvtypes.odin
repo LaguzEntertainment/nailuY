@@ -1,9 +1,9 @@
 package ozone
 
-// Aftermath's UV types under OzoneUV's names (a file of its own: `uv` is a
+// nailuY's UV types under OzoneUV's names (a file of its own: `uv` is a
 // common local name elsewhere).
 
-import "aftermath:uv"
+import "nailu:uv"
 
 Uv_Charts_Base :: uv.Charts
 uv_charts_base_destroy :: uv.charts_destroy
@@ -19,7 +19,7 @@ Material_Squares :: uv.Material_Squares
 Stack_Tile :: uv.Stack_Tile
 uv_atlas_clear :: uv.atlas_clear
 
-// Aftermath's packer and measuring.
+// nailuY's packer and measuring.
 Pack_Layout :: uv.Pack_Layout
 pack_layout_destroy :: uv.pack_layout_destroy
 Coarse_Layout :: uv.Coarse_Layout

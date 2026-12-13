@@ -1,7 +1,7 @@
 # OzoneUV's own cutting ("Seam search: OzoneUV")
 
 2026-11-28. Replaces xatlas's chart search, which makes many jagged charts
-(1314 on the lion). Code: `cut.odin`. Flattening: Aftermath `uv/slim.odin`. Packing is
+(1314 on the lion). Code: `cut.odin`. Flattening: nailuY `uv/slim.odin`. Packing is
 still xatlas's (`pack.odin`).
 
 ## Rules

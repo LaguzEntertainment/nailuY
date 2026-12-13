@@ -1,14 +1,14 @@
 package ozone
 
 // OzoneUV's chart type, and checking and saving tiled packings. The packing
-// itself is Aftermath's (packing.odin calls it).
+// itself is nailuY's (packing.odin calls it).
 
 import "core:fmt"
 import "core:math"
 import "core:math/linalg"
 import "core:path/filepath"
 
-// Flattened charts before packing (Aftermath uv.Charts), plus what only
+// Flattened charts before packing (nailuY uv.Charts), plus what only
 // OzoneUV's cutting needs.
 Uv_Charts :: struct {
 	using charts: Uv_Charts_Base,

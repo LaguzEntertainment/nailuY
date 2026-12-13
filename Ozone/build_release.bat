@@ -6,10 +6,10 @@ rem command line and scripts). Needs only the Odin compiler (lib\xatlas.lib,
 rem lib\ufbx.lib and lib\ozone_image.lib are prebuilt; see build_deps.bat).
 
 if not exist release mkdir release
-odin build . -collection:aftermath=..\Aftermath -out:release\OzoneUV.exe -subsystem:windows -o:speed -disable-assert -vet -resource:assets\OzoneUV.rc ^
+odin build . -collection:nailu=..\nailu -out:release\OzoneUV.exe -subsystem:windows -o:speed -disable-assert -vet -resource:assets\OzoneUV.rc ^
   -extra-linker-flags:"/DEBUG:NONE /OPT:REF /OPT:ICF"
 if errorlevel 1 exit /b 1
-odin build . -collection:aftermath=..\Aftermath -out:release\OzoneUV-cli.exe -o:speed -disable-assert -vet -resource:assets\OzoneUV.rc ^
+odin build . -collection:nailu=..\nailu -out:release\OzoneUV-cli.exe -o:speed -disable-assert -vet -resource:assets\OzoneUV.rc ^
   -extra-linker-flags:"/DEBUG:NONE /OPT:REF /OPT:ICF"
 if errorlevel 1 exit /b 1
 if exist release\OzoneUV.pdb del release\OzoneUV.pdb

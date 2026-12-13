@@ -1,11 +1,11 @@
 package ozone
 
 // The menu bar at the top of the window: File, Theme, Language, Layout
-// (Aftermath's ui.menu_frame / menu_draw). The Theme and Language menus are
-// Aftermath's shared items; the Theme menu adds the settings panel's
+// (nailuY's ui.menu_frame / menu_draw). The Theme and Language menus are
+// nailuY's shared items; the Theme menu adds the settings panel's
 // background picture, the Layout menu the panes' order (panes.odin).
 
-import "aftermath:ui"
+import "nailu:ui"
 
 @(private = "file")
 Menu_Action :: enum { None, Open, Save, Save_As, Quit, Panel_Image, Panel_Image_None, Pane_Move, Pane_Reset, Pane_Arrows }
@@ -28,8 +28,8 @@ menus :: proc(app: ^App) -> []ui.Menu {
 		item("Quit", .Quit))
 	themes := make([dynamic]ui.Menu_Item, context.temp_allocator)
 	ui.theme_menu_items(&themes)
-	no_bg := item("No background image", .Panel_Image_None, panel_bg_user != "", tip = "Back to the theme's own background (or none).")
-	no_bg.check, no_bg.checked = true, panel_bg_path() == ""
+	no_bg := item("No background image", .Panel_Image_None, ui.panel_bg_user != "", tip = "Back to the theme's own background (or none).")
+	no_bg.check, no_bg.checked = true, ui.panel_bg_path() == ""
 	append(&themes,
 		ui.Menu_Item{separator = true},
 		item("Panel background image...", .Panel_Image, tip = "A picture behind the settings panel."),
@@ -79,11 +79,11 @@ menu_frame :: proc(app: ^App) -> (busy: bool) {
 	case .Quit: menu_quit = true
 	case .Panel_Image:
 		if path, ok := pick_file_dialog("Images", {"png", "jpg", "jpeg", "bmp", "tga"}, "A picture for behind the settings panel"); ok {
-			panel_bg_set(path)
+			ui.panel_bg_set(path)
 			set_status(app, "Panel background: %s (a theme's panel_image_dim sets how faint it is)", path)
 			delete(path)
 		} else if why := dialog_unavailable(); why != "" do set_status(app, "%s", why)
-	case .Panel_Image_None: panel_bg_set("")
+	case .Panel_Image_None: ui.panel_bg_set("")
 	case .Pane_Move: pane_move(Pane(chosen.arg / 2), chosen.arg % 2 == 0 ? -1 : 1)
 	case .Pane_Reset: pane_order = DEFAULT_PANES
 	case .Pane_Arrows: pane_arrows_hidden = !pane_arrows_hidden

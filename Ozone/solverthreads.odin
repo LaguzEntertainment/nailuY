@@ -3,7 +3,7 @@ package ozone
 // The solver's thread count. Pieces are cut and flattened several at a time
 // (cut.odin); each factorization uses the cores the others leave idle, so a
 // big piece factored alone gets them all. Only the speed depends on it, never
-// the result (Aftermath's solve tests compare 1 against 8 threads).
+// the result (nailuY's solve tests compare 1 against 8 threads).
 // Set as ch.threads before every solve.cholesky_factor.
 
 import "core:os"

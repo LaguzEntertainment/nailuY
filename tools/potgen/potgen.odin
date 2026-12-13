@@ -1,13 +1,13 @@
 // Writes the translation template: every English text of a tool's
 // interface, as a gettext .pot file that translators start a language from
-// (Aftermath/ui/lang.odin).
+// (nailu/ui/lang.odin).
 //
 //   odin run tools/potgen -- <Tool> <output .pot> <source>...
-//   odin run tools/potgen -- OzoneUV Ozone/lang/ozoneuv.pot Ozone Aftermath/ui
+//   odin run tools/potgen -- OzoneUV Ozone/lang/ozoneuv.pot Ozone nailu/ui
 //
 // Each source is a folder (its .odin files, tests left out) or one .odin
-// file. A tool lists its own folder first and then what of Aftermath it
-// shows (Aftermath/ui: the shared menus and panel texts).
+// file. A tool lists its own folder first and then what of nailuY it
+// shows (nailu/ui: the shared menus and panel texts).
 //
 // The texts are the string literals the interface translates: those written
 // directly inside a call of tr or of a control that translates its own texts

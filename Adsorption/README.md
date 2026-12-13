@@ -7,17 +7,17 @@ the right map lands in each channel. Point it at a folder and every material
 in it is packed. Written in [Odin](https://odin-lang.org): a single executable with no runtime dependencies.
 
 Adsorption shares its foundation with OzoneUV and TileIT:
-[Aftermath](../Aftermath/README.md) (image loading and saving, the parallel
+[nailuY](../nailu/README.md) (image loading and saving, the parallel
 loops and the interface).
 
 ## Building
 
 Needs an Odin compiler (any recent nightly). raylib and stb ship with Odin.
-Aftermath must be in the folder next to this one; `build_release.bat` on
+nailuY must be in the folder next to this one; `build_release.bat` on
 Windows and `build.sh` on Linux and macOS pass it for you:
 
 ```
-odin build . -collection:aftermath=../Aftermath -o:speed
+odin build . -collection:nailu=../nailu -o:speed
 ```
 
 `build_release.bat` writes `release\adsorption.exe` (the GUI, with no

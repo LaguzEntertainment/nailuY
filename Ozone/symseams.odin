@@ -27,7 +27,7 @@ import "core:math"
 import "core:math/linalg"
 import "core:mem"
 import "core:os"
-import "aftermath:mesh"
+import "nailu:mesh"
 
 SYM_SNAP :: 0.01 // a mirrored vertex snaps to a vertex of the other half within this share of the model's size
 
@@ -37,7 +37,8 @@ Sym_Map :: struct {
 	cell:  f64,
 	head:  map[[4]i32]i32, // grid cell (x, y, z, plane) -> first vertex
 	next:  []i32,          // per vertex: next in its cell
-	// Edges from each vertex of the second halves (CSR): neighbour and corner.
+	// Edges between vertices of the second halves, stored both ways (CSR):
+	// neighbour and the corner (whose two ends are the step's ends).
 	ptr:   []i32,
 	nbv:   []u32,
 	nbc:   []i32,
@@ -64,7 +65,12 @@ sym_map_build :: proc(m: Mesh, side: []i8, plane_of: []i32) -> (s: Sym_Map) {
 		s.head[g] = i32(v)
 	}
 	s.ptr = make([]i32, nv + 1, context.temp_allocator)
-	for k in 0 ..< nc do if side[k / 3] == -1 do s.ptr[m.indices[k] + 1] += 1
+	// Both directions: an edge is walked either way, also on the open border of
+	// a half, where only one triangle of side -1 is next to it.
+	for k in 0 ..< nc do if side[k / 3] == -1 {
+		s.ptr[m.indices[k] + 1] += 1
+		s.ptr[m.indices[k - k % 3 + (k + 1) % 3] + 1] += 1
+	}
 	for i in 0 ..< nv do s.ptr[i + 1] += s.ptr[i]
 	s.nbv = make([]u32, s.ptr[nv], context.temp_allocator)
 	s.nbc = make([]i32, s.ptr[nv], context.temp_allocator)
@@ -72,9 +78,9 @@ sym_map_build :: proc(m: Mesh, side: []i8, plane_of: []i32) -> (s: Sym_Map) {
 	copy(fill, s.ptr[:nv])
 	for k in 0 ..< nc do if side[k / 3] == -1 {
 		a := m.indices[k]
-		s.nbv[fill[a]] = m.indices[k - k % 3 + (k + 1) % 3]
-		s.nbc[fill[a]] = i32(k)
-		fill[a] += 1
+		b := m.indices[k - k % 3 + (k + 1) % 3]
+		s.nbv[fill[a]] = b; s.nbc[fill[a]] = i32(k); fill[a] += 1
+		s.nbv[fill[b]] = a; s.nbc[fill[b]] = i32(k); fill[b] += 1
 	}
 	return
 }
@@ -191,7 +197,9 @@ symmetric_cut :: proc(m: Mesh, quality: f32, hide: f32, up: [3]f32, marks: ^Seam
 				e := int(via[v])
 				cut[e] = true
 				if eo := opp[e]; eo >= 0 do cut[eo] = true
-				v = m.indices[e]
+				// The map runs both ways: step to the other end of e.
+				head := m.indices[e - e % 3 + (e + 1) % 3]
+				v = m.indices[e] == v ? head : m.indices[e]
 			}
 		}
 	}

@@ -1,17 +1,17 @@
 package ozone
 
-// The model OzoneUV works on: Aftermath's model.Scene (welded geometry,
+// The model OzoneUV works on: nailuY's model.Scene (welded geometry,
 // materials with their base colour textures, objects, the file's polygons),
-// loaded by model.load. FBX comes from aftermath:model/fbx, which registers
+// loaded by model.load. FBX comes from nailu:model/fbx, which registers
 // itself.
 
 import "core:fmt"
 import "core:math/linalg"
 
 import "core:strings"
-import "aftermath:mesh"
-import "aftermath:model"
-import _ "aftermath:model/fbx"
+import "nailu:mesh"
+import "nailu:model"
+import _ "nailu:model/fbx"
 
 Mesh :: model.Scene
 

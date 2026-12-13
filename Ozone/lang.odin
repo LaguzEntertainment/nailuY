@@ -1,6 +1,6 @@
 package ozone
 
-// The interface's languages are Aftermath's (ui/lang.odin): OzoneUV's .po
+// The interface's languages are nailuY's (ui/lang.odin): OzoneUV's .po
 // files in lang/ are built in (themefile.odin: ui_settings), tools/potgen (at the
 // repository's root) makes lang/ozoneuv.pot. This is the self-test of the part OzoneUV adds:
 // translated status lines.
@@ -8,7 +8,7 @@ package ozone
 import "core:fmt"
 import "core:slice"
 import "core:unicode/utf8"
-import "aftermath:ui"
+import "nailu:ui"
 
 lang_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args: ..any), failures: ^int) {
 	fmt.println("languages")

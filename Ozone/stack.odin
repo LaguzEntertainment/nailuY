@@ -26,7 +26,7 @@ package ozone
 //   - Pieces that touch each other are never stacked (rule 13: the two
 //     halves of a face across its centre line would show a seam).
 
-import "aftermath:mesh"
+import "nailu:mesh"
 
 // Replaces the charts of every copy by copies of its original's charts (same
 // UVs, so they stack). Returns the number of stacked copies.

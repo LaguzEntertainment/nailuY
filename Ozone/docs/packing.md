@@ -1,6 +1,6 @@
 # OzoneUV's own packer
 
-2026-11-28. Replaces xatlas's packer for Seam search: OzoneUV. Code: Aftermath
+2026-11-28. Replaces xatlas's packer for Seam search: OzoneUV. Code: nailuY
 `uv/packer.odin` (`uv/pack.odin` also holds xatlas's packer, `--pack xatlas`, for
 comparison); OzoneUV's `packing.odin` adds the box cut.
 

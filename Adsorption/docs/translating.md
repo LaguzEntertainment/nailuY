@@ -1,7 +1,7 @@
 # Translating Adsorption
 
 Adsorption's interface is translated the same way as OzoneUV's and TileIT's;
-all three use Aftermath's `ui` package. OzoneUV's
+all three use nailuY's `ui` package. OzoneUV's
 [translating guide](../../Ozone/docs/translating.md) has the details (the
 rules for `%s` and other codes, fonts, right-to-left languages). What differs:
 
@@ -24,7 +24,7 @@ rules for `%s` and other codes, fonts, right-to-left languages). What differs:
 To make the template after changing the source (from the repository's root):
 
 ```
-odin run tools/potgen -- Adsorption Adsorption/lang/adsorption.pot Adsorption Aftermath/ui
+odin run tools/potgen -- Adsorption Adsorption/lang/adsorption.pot Adsorption nailu/ui
 ```
 
 The texts shared with OzoneUV and TileIT (the Theme, Language and Layout

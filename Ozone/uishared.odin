@@ -1,10 +1,10 @@
 package ozone
 
-// Aftermath's ui under the names OzoneUV's code uses (procedures and
+// nailuY's ui under the names OzoneUV's code uses (procedures and
 // types; ui's variables, such as the colours ACCENT... and FONT_SIZE, are
 // written ui.X).
 
-import "aftermath:ui"
+import "nailu:ui"
 
 // Text, translation, right-to-left and Devanagari text (lang, bidi, shape).
 tr :: ui.tr

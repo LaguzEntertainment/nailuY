@@ -62,11 +62,11 @@ empty.
 To make the template after changing the source (from the repository's root):
 
 ```
-odin run tools/potgen -- OzoneUV Ozone/lang/ozoneuv.pot Ozone Aftermath/ui
+odin run tools/potgen -- OzoneUV Ozone/lang/ozoneuv.pot Ozone nailu/ui
 ```
 
 The template holds OzoneUV's own texts and the ones it shares with TileIT
-through Aftermath's `ui` package (the Theme, Language and Layout menus, the
+through nailuY's `ui` package (the Theme, Language and Layout menus, the
 panel's notes); those carry references like `ui/menubar.odin:71`. A
 translation of a shared text can be copied between the two tools'
 language files. The tool collects the texts written directly in `tr(...)`, in the panel
@@ -99,7 +99,7 @@ anywhere else needs `tr(...)` where it is drawn.
 
 - Right-to-left languages (Arabic, Hebrew, Persian, Urdu) work. Write
   translations in normal (reading) order, as any editor does; all text is put
-  into display order when drawn (Aftermath/ui/bidi.odin): right-to-left runs reversed,
+  into display order when drawn (nailu/ui/bidi.odin): right-to-left runs reversed,
   Latin words and numbers inside them left to right, brackets mirrored, and
   Arabic letters in their joined forms (isolated, initial, medial, final; lam
   + alef as one ligature). File names and filled-in values show the same way.
@@ -110,7 +110,7 @@ anywhere else needs `tr(...)` where it is drawn.
   `ltr`) in the header. Layout > Mirror layout overrides it for anyone
   (Automatic, Left to right, Right to left).
 - Devanagari (Sanskrit, Hindi, Marathi, Nepali) is shaped by OzoneUV's own
-  OpenType shaper (`Aftermath/ui/shape.odin`, no HarfBuzz): conjuncts, half forms, reph and
+  OpenType shaper (`nailu/ui/shape.odin`, no HarfBuzz): conjuncts, half forms, reph and
   rakar, the i-sign before its consonant, vowel signs and marks placed by the
   font's GPOS anchors, drawn from the system's Devanagari font (Nirmala UI,
   Kohinoor, Noto Sans Devanagari). Other Indic scripts (Bengali, Tamil...) are

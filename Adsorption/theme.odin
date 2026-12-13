@@ -1,9 +1,9 @@
 package adsorption
 
-// Adsorption's look: Aftermath's ui (the same panel, menus, tooltips, theme
+// Adsorption's look: nailuY's ui (the same panel, menus, tooltips, theme
 // files and languages as OzoneUV and TileIT) with Adsorption's palette,
-// leaf greens on a green-black. Contrast on the background (WCAG): text
-// 12.2:1, values 16.5:1, borders 10.3:1, disabled text 6.9:1. Built in: Dark
+// leaf greens on a near-black. Contrast on the background (WCAG): text
+// 15.4:1, values 17.0:1, borders 6.2:1, disabled text 5.9:1. Built in: Dark
 // (themes/dark.ini) and Light (themes/light.ini); theme files re-colour
 // either (Theme menu).
 
@@ -13,18 +13,18 @@ import "core:path/filepath"
 import "core:strconv"
 import "core:strings"
 import rl "vendor:raylib"
-import "aftermath:ui"
+import "nailu:ui"
 
 THEME_DARK :: ui.Theme {
-	background = {0x08, 0x0D, 0x09, 255},
-	panel = {0x15, 0x21, 0x16, 255},
-	panel_hover = {0x26, 0x3B, 0x23, 255},
-	text = {0xB4, 0xD9, 0x6A, 255},
-	text_bright = {0xE2, 0xF3, 0xB1, 255},
-	border = {0x9A, 0xCB, 0x50, 255},
-	text_dim = {0x77, 0xA8, 0x3D, 255},
-	line_dim = {0x49, 0x6B, 0x31, 255},
-	text_on_text = {0x08, 0x0D, 0x09, 255},
+	background = {0x07, 0x09, 0x0C, 255},
+	panel = {0x02, 0x04, 0x06, 255},
+	panel_hover = {0x08, 0x0D, 0x09, 255},
+	text = {0x58, 0xFF, 0x9E, 255},
+	text_bright = {0xF2, 0xF3, 0x80, 255},
+	border = {0x5E, 0x9F, 0x33, 255},
+	text_dim = {0x5C, 0x9B, 0x49, 255},
+	line_dim = {0x5C, 0x9B, 0x49, 255},
+	text_on_text = {0x07, 0x09, 0x0C, 255},
 	font_size = 18,
 	small_size = 15,
 	row_height = 27,
@@ -39,7 +39,7 @@ THEME_LIGHT_INI :: #load("themes/light.ini", string)
 theme := THEME_DARK
 @(private = "file") theme_dark_value := THEME_DARK
 
-// Aftermath's ui learns Adsorption's name, languages and theme before anything runs.
+// nailuY's ui learns Adsorption's name, languages and theme before anything runs.
 @(init)
 ui_settings :: proc "contextless" () {
 	context = runtime.default_context()
@@ -52,7 +52,7 @@ ui_settings :: proc "contextless" () {
 // every theme: they name the channel, like a red R in any image editor).
 CHANNEL_COLOURS := [4]rl.Color{{240, 84, 72, 255}, {120, 214, 92, 255}, {84, 150, 255, 255}, {210, 210, 210, 255}}
 
-// Aftermath's ui under shorter names (procedures and types; its variables,
+// nailuY's ui under shorter names (procedures and types; its variables,
 // such as the colours ACCENT... and FONT_SIZE, are written ui.X).
 tr :: ui.tr
 settings_dir :: ui.settings_dir
@@ -83,6 +83,7 @@ Gui_Prefs :: struct {
 	theme:      f32, // the Theme choice + 1; 0: not stored
 	language:   string, // the language's code; "" = English. Temp-allocated when loaded
 	theme_file: string, // the theme file picked ("" = theme.ini). Temp-allocated when loaded
+	background: string, // Theme > panel background picture ("" = the theme's). Temp-allocated when loaded
 	mirror:     f32, // Layout > mirror + 1; 0: not stored
 	preset:     string, // the preset's name. Temp-allocated when loaded
 	batch_dir:  string, // the batch folder. Temp-allocated when loaded
@@ -111,6 +112,7 @@ gui_prefs_load :: proc() -> (p: Gui_Prefs, ok: bool) {
 		switch f[0] {
 		case "language": p.language = f[1]; continue
 		case "theme_file": p.theme_file = rest; continue
+		case "background": p.background = rest; continue
 		case "preset": p.preset = rest; continue
 		case "batch_dir": p.batch_dir = rest; continue
 		}
@@ -138,7 +140,7 @@ gui_prefs_save :: proc(p: Gui_Prefs) {
 	strings.write_int(&b, int(p.window.x)); strings.write_byte(&b, ' '); strings.write_int(&b, int(p.window.y))
 	lines := [?]struct { key: string, v: f32 }{{"theme", p.theme}, {"mirror", p.mirror}, {"recursive", p.recursive}, {"overwrite", p.overwrite}}
 	for l in lines { strings.write_byte(&b, '\n'); strings.write_string(&b, l.key); strings.write_byte(&b, ' '); strings.write_int(&b, int(l.v)) }
-	texts := [?]struct { key, v: string }{{"language", p.language == "" ? "en" : p.language}, {"theme_file", p.theme_file}, {"preset", p.preset}, {"batch_dir", p.batch_dir}}
+	texts := [?]struct { key, v: string }{{"language", p.language == "" ? "en" : p.language}, {"theme_file", p.theme_file}, {"background", p.background}, {"preset", p.preset}, {"batch_dir", p.batch_dir}}
 	for l in texts { strings.write_byte(&b, '\n'); strings.write_string(&b, l.key); strings.write_byte(&b, ' '); strings.write_string(&b, l.v) }
 	strings.write_byte(&b, '\n')
 	_ = os.write_entire_file(path, b.buf[:])

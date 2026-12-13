@@ -8,7 +8,7 @@ package ozone
 // that uses more tiles than before, the view frames all of them.
 
 import "core:fmt"
-import "aftermath:ui"
+import "nailu:ui"
 import "core:slice"
 import rl "vendor:raylib"
 

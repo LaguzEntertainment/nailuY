@@ -1,4 +1,4 @@
-# The monorepo's ignores (Aftermath/DESIGN.md §2).
+# The monorepo's ignores (nailu/DESIGN.md §2).
 
 # TileIT's local material: test textures, preview images, Word documents.
 /TileIT/test_materials/

@@ -10,3 +10,4 @@ test_assets/
 git release/
 *.res
 lib/*.a
+lib/short_writer.o

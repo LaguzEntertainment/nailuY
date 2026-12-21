@@ -1018,7 +1018,8 @@ ozone_cut :: proc(m: Mesh, quality: f32, hide: f32 = 0, up: [3]f32 = {0, 1, 0}, 
 	sync.atomic_store(&unwrap_progress, 0)
 	nf := triangle_count(m)
 	vis: []f32
-	if hide > 0 { phase_mark("(before visibility)"); vis = bake.vertex_visibility(m.mesh, up); phase_mark("seam visibility (rays)") }
+	if hide > 0 { phase_mark("(before visibility)"); step_begin(.Visibility); vis = bake.vertex_visibility(m.mesh, up); phase_mark("seam visibility (rays)") }
+	step_begin(.Cutting)
 	defer delete(vis)
 	trace := os.get_env("OZONE_TRACE", context.temp_allocator) != ""
 	cu := Cutter{
@@ -1698,6 +1699,8 @@ try_darts :: proc(cu: ^Cutter, faces: []i32, extra: []bool, p: Piece_Mesh, uvs: 
 	cp := p
 	cuv := uvs
 	owned := false // cp and cuv are ours (not the caller's)
+	sync.atomic_add(&active_darts, 1)
+	defer sync.atomic_add(&active_darts, -1)
 	extent0 := uv_extent(uvs) // the dart may not unroll the piece into a long ribbon
 	cost := 0.0
 	for _ in 0 ..< DART_TRIES {

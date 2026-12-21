@@ -7,3 +7,11 @@
 set -e
 cd "$(dirname "$0")"
 sh ../nailu/build_deps.sh "$@"
+
+if [ "$(uname -s)" = Darwin ]; then
+	mkdir -p lib
+	if [ "${1:-}" = force ] || [ ! -f lib/short_writer.a ] || [ native/short_writer.m -nt lib/short_writer.a ]; then
+		clang -O2 -fobjc-arc -fblocks -c native/short_writer.m -o lib/short_writer.o
+		ar rcs lib/short_writer.a lib/short_writer.o
+	fi
+fi

@@ -88,3 +88,7 @@ Needs the Odin compiler (`dev-2026-10`) and Xcode's command line tools
 Builds are for Apple Silicon (Odin has no Intel macOS release). A downloaded
 build is unsigned: open it the first time with right-click → Open, or run
 `xattr -d com.apple.quarantine OzoneUV`. File dialogs use osascript.
+
+The macOS build compiles the AVFoundation Short writer with Clang. When
+building directly with Odin, first run `sh build_deps.sh` from this folder.
+The macOS self-test writes a small H.264 MP4 without opening a window.

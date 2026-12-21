@@ -1,9 +1,7 @@
 package ozone
 
 // The seam brush: the artist paints on the model.
-//   Cut   - drag across the surface; consecutive points under the cursor are
-//           joined by the cheapest edge path (A*, edge length x seam cost, so
-//           strokes snap to creases), and those edges become seams;
+//   Edges - click one seam edge, Alt-click a connected loop;
 //   Keep  - paint an area where no seam may go (its edges cost 1000x);
 //   Erase - clear both under the brush.
 // The marks (Seam_Marks) are fixed input to OzoneUV's own cutting (cut.odin).
@@ -12,15 +10,17 @@ import "core:container/priority_queue"
 import "core:math"
 import "core:math/linalg"
 import "nailu:spatial"
+import "nailu:model"
 
 Brush_Mode :: enum i32 { Off, Cut, Keep, Erase }
-BRUSH_NAMES := []string{"Off", "Cut", "Keep", "Erase"}
+BRUSH_NAMES := []string{"Off", "Edges", "Keep", "Erase"}
 
 Brush :: struct {
 	mode:        Brush_Mode,
 	radius:      f32, // area brushes: fraction of the model size
 	ready:       bool,
 	topo:        Corner_Topo,
+	inner:       []bool,
 	bvh:         spatial.Bvh,
 	// Vertex adjacency (CSR): neighbour and the corner of the shared edge.
 	ptr:         []i32,
@@ -35,6 +35,7 @@ brush_destroy :: proc(b: ^Brush) {
 	if b.ready {
 		corner_topo_destroy(&b.topo)
 		spatial.bvh_destroy(&b.bvh)
+		delete(b.inner)
 		delete(b.ptr); delete(b.nbr); delete(b.corner)
 	}
 	for &u in b.undo do seam_marks_destroy(&u)
@@ -47,6 +48,7 @@ brush_destroy :: proc(b: ^Brush) {
 // Builds what picking and paths need (once per mesh, on first use).
 brush_prepare :: proc(b: ^Brush, m: Mesh) {
 	if b.ready do return
+	b.inner = model.polygon_inner_edges(m)
 	b.topo = corner_topo_build(m)
 	b.bvh = spatial.bvh_build(m.mesh)
 	nv := len(m.positions)
@@ -203,4 +205,114 @@ view_ray :: proc(app: ^App, area: [4]f32, mouse: [2]f32) -> (origin, dir: [3]f32
 	// Display space -> model space.
 	undo_dir :: proc(app: ^App, v: [3]f32) -> [3]f32 { return app.params.up == .Z ? [3]f32{v.x, -v.z, v.y} : v }
 	return app.center + undo_dir(app, eye) * app.radius, undo_dir(app, d)
+}
+
+// Pick the closest real edge on the hit polygon, including edges belonging
+// to sibling triangles. Internal triangulation diagonals are never selectable.
+edge_pick :: proc(b: ^Brush, m: Mesh, face: int, point: [3]f32) -> i32 {
+	lo, hi := face, face+1
+	if len(m.face_poly) == triangle_count(m) {
+		for lo > 0 && m.face_poly[lo-1] == m.face_poly[face] do lo -= 1
+		for hi < len(m.face_poly) && m.face_poly[hi] == m.face_poly[face] do hi += 1
+	}
+	best, edge := max(f32), i32(-1)
+	for c in 3*lo ..< 3*hi {
+		if b.inner != nil && b.inner[c] do continue
+		a := m.positions[m.indices[c]]
+		d := m.positions[m.indices[c-c%3+(c+1)%3]] - a
+		if linalg.dot(d,d) <= 0 do continue
+		delta := point - a - d * clamp(linalg.dot(point-a,d)/linalg.dot(d,d), 0, 1)
+		if dist := linalg.dot(delta,delta); dist < best {
+			best, edge = dist, i32(c)
+		}
+	}
+	if edge >= 0 do if o := b.topo.opp[edge]; o >= 0 do edge = min(edge,o)
+	return edge
+}
+
+// At a regular quad vertex, the opposite edge shares neither incident
+// polygon with the incoming edge. A border follows the border. On triangle
+// meshes only follow a unique straight continuation, stopping at forks.
+edge_next :: proc(b: ^Brush, m: Mesh, edge, prev, v: i32) -> (corner, vertex: i32) {
+	border := b.topo.opp[edge] < 0
+	polys := len(m.face_poly) == triangle_count(m)
+	incoming := m.positions[v] - m.positions[prev]
+	best, second: f32 = -1, -1
+	degree, candidates := 0, 0
+	corner = -1
+	for j in b.ptr[v] ..< b.ptr[v+1] {
+		c, w := b.corner[j], b.nbr[j]
+		if b.inner != nil && b.inner[c] do continue
+		degree += 1
+		if w == prev || (b.topo.opp[c] < 0) != border do continue
+		if polys && !border {
+			a, z := m.face_poly[edge/3], m.face_poly[b.topo.opp[edge]/3]
+			x, y := m.face_poly[c/3], m.face_poly[b.topo.opp[c]/3]
+			if a == x || a == y || z == x || z == y do continue
+		}
+		candidates += 1
+		out := m.positions[w] - m.positions[v]
+		dot := linalg.dot(incoming,out) / max(1e-30, linalg.length(incoming)*linalg.length(out))
+		if dot > best { second, best, corner, vertex = best, dot, c, w }
+		else do second = max(second, dot)
+	}
+	if border {
+		if candidates != 1 do return -1, -1
+	} else if polys {
+		if degree != 4 || candidates != 1 do return -1, -1
+	} else if best < 0.707 || best-second < 0.05 do return -1, -1
+	return
+}
+
+edge_selection :: proc(b: ^Brush, m: Mesh, seed: i32, loop: bool) -> []i32 {
+	if seed < 0 do return nil
+	edges := make([dynamic]i32, context.temp_allocator)
+	append(&edges, seed)
+	if !loop do return edges[:]
+	a, z := i32(m.indices[seed]), i32(m.indices[seed-seed%3+(seed+1)%3])
+	seen := make(map[i32]bool, context.temp_allocator)
+	seen[seed] = true
+	for side in 0 ..< 2 {
+		prev, v := side == 0 ? a : z, side == 0 ? z : a
+		c := seed
+		for {
+			next, w := edge_next(b, m, c, prev, v)
+			if next < 0 || seen[next] do break
+			seen[next] = true
+			append(&edges, next)
+			c, prev, v = next, v, w
+		}
+	}
+	return edges[:]
+}
+
+edge_selection_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args: ..any), failures: ^int) {
+	m := make_test_cube(2)
+	defer mesh_destroy(&m)
+	for i in 0 ..< triangle_count(m) do append(&m.face_poly, i32(i/2))
+	b: Brush
+	brush_prepare(&b, m)
+	defer brush_destroy(&b)
+	// Pick through the other triangle of a quad. Its diagonal is closer
+	// to the face centre but is not an edge of the source polygon.
+	seed := edge_pick(&b, m, 0, {1, 0, -0.5})
+	check(failures, seed >= 0 && !b.inner[seed] && len(edge_selection(&b, m, seed, false)) == 1, "click selects one polygon edge")
+	loop := edge_selection(&b, m, seed, true)
+	check(failures, len(loop) == 8, "Alt-click follows closed quad loop (%d edges)", len(loop))
+	marks := Seam_Marks{cut = make([]bool, len(m.indices))}
+	defer seam_marks_destroy(&marks)
+	brush_push_undo(&b, marks)
+	brush_set_cut(&b, &marks, seed, true)
+	check(failures, edge_toggle(&b, &marks, loop), "Alt-click a marked edge completes the loop")
+	n := 0
+	for on in marks.cut do if on do n += 1
+	check(failures, n == 16 && brush_undo(&b, &marks) && !marks.cut[seed], "loop marks both sides and undoes in one step")
+}
+
+// A partly marked loop is completed even if the clicked edge was marked.
+edge_toggle :: proc(b: ^Brush, marks: ^Seam_Marks, edges: []i32) -> bool {
+	on := false
+	for c in edges do if !marks.cut[c] { on = true; break }
+	for c in edges do brush_set_cut(b, marks, c, on)
+	return on
 }

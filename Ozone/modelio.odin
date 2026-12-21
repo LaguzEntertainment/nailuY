@@ -42,6 +42,7 @@ lightmap_params :: proc(p: Unwrap_Params, res := LIGHTMAP_RES, padding := LIGHTM
 	q := p
 	q.resolution = clamp(res, 64, 16384)
 	q.padding = clamp(max(padding, 2), 2, 64)
+	q.tile_count, q.density, q.material_squares = 0, 0, .Off
 	q.stack, q.mirror, q.stack_offset = false, false, false
 	if q.hidden == .Stack do q.hidden = .Shrink // shrunk hidden charts still have their own space
 	q.quality = min(q.quality, 0.2)

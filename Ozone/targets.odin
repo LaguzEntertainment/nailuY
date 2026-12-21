@@ -24,6 +24,7 @@ Target_Memory :: struct {
 }
 
 target_of :: proc(p: Unwrap_Params) -> Target {
+	if p.tile_count > 0 do return .Udim
 	if p.material_squares == .Off && !p.stack_offset && (p.density == 0 || p.one_square) do return .Game
 	if p.density > 0 && !p.one_square do return .Udim // a fixed density spills into tiles (each material in its own or not)
 	return .None
@@ -74,6 +75,7 @@ target_memory_clear :: proc(app: ^App) {
 // The settings that make up a target.
 @(private = "file")
 take_target_fields :: proc(to: ^Unwrap_Params, from: Unwrap_Params) {
+	to.tile_count = from.tile_count
 	to.density, to.material_squares, to.stack_offset, to.one_square = from.density, from.material_squares, from.stack_offset, from.one_square
 }
 
@@ -92,6 +94,7 @@ apply_target :: proc(app: ^App, t: Target) {
 		switch t {
 		case .Game:
 			// A fixed density stays (charts that don't fit the square get the largest density that does).
+			app.params.tile_count = 0
 			app.params.material_squares = .Off
 			app.params.stack_offset = false
 			app.params.one_square = true
@@ -127,6 +130,7 @@ apply_target :: proc(app: ^App, t: Target) {
 		if app.params.density > 0 do set_status(app, "Target: game asset. One UV map at %.6g px/unit (lowered if the charts don't fit the square)", app.params.density)
 		else do set_status(app, "%s", tr("Target: game asset. One UV map: every chart in the 0-1 square, as large as fits"))
 	case .Udim:
+		if app.params.tile_count > 0 { set_status(app, "Target: %d UDIM tiles", app.params.tile_count); return }
 		set_status(app, "Target: UDIM tiles at %.6g px/unit (Density sets how many tiles: higher, more texels and tiles)", app.params.density)
 	case .None:
 	}

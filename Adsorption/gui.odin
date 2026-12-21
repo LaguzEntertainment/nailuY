@@ -336,7 +336,7 @@ current_inputs :: proc(app: ^App) -> (inputs: [4]Slot_Input) {
 
 // Where Save writes: next to the first map, named after its material.
 default_out_path :: proc(app: ^App) -> string {
-	for t in app.tiles do if t.src != nil do return output_path(t.src.path, app.preset.suffix, context.temp_allocator)
+	for t in app.tiles do if t.src != nil do return encoded_path(output_path(t.src.path, app.preset.suffix, context.temp_allocator))
 	return ""
 }
 
@@ -362,7 +362,12 @@ save_output :: proc(app: ^App) { start_save(app, default_out_path(app)) }
 save_output_as :: proc(app: ^App) {
 	suggest := default_out_path(app)
 	if suggest == "" { set_status(app, "Nothing to save: drop some maps first"); return }
-	path, ok := platform.save_file_dialog(rl.GetWindowHandle(), suggest, SAVE_FILTER, "png", tr("Save the packed texture"))
+	filter, ext := SAVE_FILTER, "png"
+	if encoder.api != 0 {
+		ext = encoder.output
+		filter = fmt.tprintf("Plugin output\x00*.%s\x00", ext)
+	}
+	path, ok := platform.save_file_dialog(rl.GetWindowHandle(), suggest, filter, ext, tr("Save the packed texture"))
 	if !ok { dialog_failed(app); return }
 	defer delete(path)
 	start_save(app, path)
@@ -395,7 +400,8 @@ job_run :: proc(job: ^Job) {
 	switch job.kind {
 	case .Save:
 		img := pack(job.inputs, job.w, job.h, job.preset.alpha, job.preset.bits16)
-		job.ok = bitmap.image_save_png(img, job.out_path)
+		job.failed = strings.clone(save_packed(img, job.out_path))
+		job.ok = job.failed == ""
 		bitmap.image_destroy(&img)
 	case .Batch:
 		groups := batch_scan(job.dir, job.recursive, job.preset.suffix)
@@ -429,7 +435,7 @@ poll_job :: proc(app: ^App) {
 	}
 	switch job.kind {
 	case .Save:
-		if !job.ok { set_status(app, "Could not write %s", job.out_path); return }
+		if !job.ok { set_status(app, "%s: %s", job.failed, job.out_path); return }
 		set_status(app, "Saved %s  %dx%d %s %d-bit (%.1fs) - import it %s", job.out_path, job.w, job.h,
 			job.preset.alpha ? "RGBA" : "RGB", job.preset.bits16 ? 16 : 8, job.ms / 1000,
 			tr(job.preset.colour == .Linear ? "with sRGB off (linear)" : "with sRGB on (colour in RGB)"))
@@ -1030,6 +1036,10 @@ settings_panel :: proc(app: ^App, x, y, w: f32) -> f32 {
 	}
 
 	panel_section(&p, "OUTPUT")
+	if encoder.api != 0 {
+		panel_field(&p, "Plugin", fmt.tprintf("%s %s (%s). Determinism: %s. License: %s", encoder.name, encoder.version, encoder.vendor, encoder.determinism, encoder.license))
+		panel_button(&p, fmt.tprintf("%s / %s", encoder.name, encoder.output), "Set by ADSORPTION_PLUGIN at startup.", false)
+	}
 	SUFFIX_TIP :: "Added to the material's name: Bricks + _ORM = Bricks_ORM.png."
 	panel_field(&p, "Suffix", SUFFIX_TIP)
 	if s, changed := text_field(app, &p, 0x5f, app.preset.suffix, SUFFIX_TIP); changed {

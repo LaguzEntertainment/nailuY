@@ -9,7 +9,7 @@
 set -e
 cd "$(dirname "$0")"
 
-sh ../nailu/build_deps.sh
+sh ./build_deps.sh
 
 if [ "$1" = "release" ]; then
 	mkdir -p release

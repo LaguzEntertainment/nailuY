@@ -27,7 +27,6 @@ Gui_Prefs :: struct {
 	background: string, // Theme menu: the settings panel's background picture ("" = the theme's). Temp-allocated when loaded
 }
 
-@(private = "file")
 prefs_path :: proc(allocator := context.temp_allocator) -> string {
 	dir, err := os.user_config_dir(allocator)
 	if err != nil || dir == "" do return ""

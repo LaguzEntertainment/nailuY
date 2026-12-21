@@ -40,3 +40,21 @@ test_png_round_trip_and_sample :: proc(t: ^testing.T) {
 	_, derr := decode({1, 2, 3, 4})
 	testing.expect_value(t, derr, Error.Cannot_Decode)
 }
+
+@(test)
+plugin_containers :: proc(t: ^testing.T) {
+	dds: [129]byte
+	copy(dds[:], transmute([]byte)string("DDS "))
+	dds[4], dds[12], dds[17] = 124, 32, 2
+	testing.expect(t, encoded_header_ok(dds[:], "dds", 512, 32))
+	testing.expect(t, !encoded_header_ok(dds[:128], "dds", 512, 32))
+	testing.expect(t, !encoded_header_ok(dds[:], "dds", 32, 512))
+	ktx: [105]byte
+	copy(ktx[:], transmute([]byte)string("\xabKTX 20\xbb\r\n\x1a\n"))
+	ktx[20], ktx[25] = 32, 1
+	testing.expect(t, encoded_header_ok(ktx[:], "ktx2", 32, 256))
+	ktx[0] = 0
+	testing.expect(t, !encoded_header_ok(ktx[:], "ktx2", 32, 256))
+	_, problem := image_plugin_load("untrusted-relative-path")
+	testing.expect(t, problem != "")
+}

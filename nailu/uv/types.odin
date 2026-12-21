@@ -104,6 +104,7 @@ Stack_Tile :: enum i32 {
 }
 
 Pack_Options :: struct {
+	tile_count: int, // 1..100 independent, auto-scaled UDIM groups, 0 for automatic packing
 	resolution: int,  // atlas size in texels (square)
 	padding:    int,  // texels between charts
 	rotate:     bool, // charts may be rotated

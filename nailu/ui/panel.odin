@@ -9,9 +9,7 @@ package ui
 //
 // Taken from OzoneUV's theme.odin (2026-12-04), which now uses it.
 
-import "core:fmt"
 import "core:math"
-import "core:strconv"
 import "core:strings"
 import "core:unicode/utf8"
 import rl "vendor:raylib"
@@ -212,7 +210,7 @@ panel_slider :: proc(p: ^Panel, value: ^f32, lo, hi: f32, value_text: string, ti
 	// Dragging
 	over_track := rl.CheckCollisionPointRec(m, track_area)
 	if enabled && over_track && rl.IsMouseButtonPressed(.LEFT) {
-		slider_commit()
+		if slider_edit.id == id do slider_edit = {}
 		slider_drag = id
 	}
 	dragging := slider_drag == id
@@ -262,43 +260,33 @@ panel_number :: proc(p: ^Panel, value: ^f32, lo, hi: f32, value_text: string, ti
 @(private = "file")
 value_box :: proc(id: u64, box: rl.Rectangle, value: ^f32, lo, hi, step, scale: f32, value_text: string, enabled: bool, m: [2]f32) -> bool {
 	over_box := rl.CheckCollisionPointRec(m, box)
-	if enabled && over_box && rl.IsMouseButtonPressed(.LEFT) && slider_edit.id != id {
-		slider_commit()
-		slider_edit = {id, value, lo, hi, step, scale}
-		slider_seen = true // or the frame's end would take it for a hidden box and end typing
-		slider_len = len(fmt.bprintf(slider_buf[:], "%.6g", value^ * scale))
-		for rl.GetCharPressed() != 0 {} // nothing typed before the click
+	pressed := rl.IsMouseButtonPressed(.LEFT)
+	focus := enabled && over_box && pressed && slider_edit.id != id
+	if focus {
+		// If another field comes later in the panel, let it commit to
+		// its own live value before changing focus at the frame boundary.
+		next_number = number_begin(id, value^ * scale)
+		for rl.GetCharPressed() != 0 {}
 	} else if slider_edit.id == id {
 		slider_seen = true
 		if rl.IsKeyPressed(.ESCAPE) {
 			slider_edit = {}
-		} else if rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.KP_ENTER) || (rl.IsMouseButtonPressed(.LEFT) && !over_box) {
-			slider_commit()
+		} else if rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.KP_ENTER) || rl.IsKeyPressed(.TAB) || (pressed && !over_box) {
+			number_commit(&slider_edit, value, lo, hi, step, scale)
+			slider_edit = {}
 		} else {
-			for ch := rl.GetCharPressed(); ch != 0; ch = rl.GetCharPressed() {
-				c := ch == ',' ? '.' : ch // a German keyboard's decimal comma
-				if slider_len < len(slider_buf) && ((c >= '0' && c <= '9') || c == '.' || c == '-') {
-					slider_buf[slider_len] = u8(c)
-					slider_len += 1
-				}
-			}
-			if (rl.IsKeyPressed(.BACKSPACE) || rl.IsKeyPressedRepeat(.BACKSPACE)) && slider_len > 0 do slider_len -= 1
-			if rl.IsKeyPressed(.DELETE) do slider_len = 0
+			number_keys(&slider_edit)
 		}
 	}
-	editing := slider_edit.id == id
+	editing := focus || slider_edit.id == id
 
 	hot_box := enabled && over_box && slider_drag == 0
 	rl.DrawRectangleRec(box, editing ? PANEL_HOVER : PANEL)
 	rl.DrawRectangleLinesEx(box, 1, editing ? ACCENT_BRIGHT : (hot_box ? ACCENT_MID : ACCENT_DARK))
 	ty := box.y + (box.height - FONT_SIZE) / 2
 	if editing {
-		s := string(slider_buf[:slider_len])
-		draw_text(s, box.x + 6, ty, FONT_SIZE, ACCENT_BRIGHT)
-		// The unit stays on the right: the value text after its number ("4 px" -> "px").
 		unit := strings.trim_space(strings.trim_left(value_text, "0123456789.-+e"))
-		if unit != "" do draw_text(unit, box.x + box.width - 8 - text_width(unit), ty, FONT_SIZE, ACCENT_DIM)
-		if int(rl.GetTime() * 2.5) % 2 == 0 do rl.DrawRectangleRec({box.x + 7 + text_width(s), ty + 1, 2, FONT_SIZE - 2}, ACCENT_BRIGHT)
+		number_draw(focus ? &next_number : &slider_edit, box, ty, unit, m, !focus && pressed && over_box)
 	} else {
 		draw_text(value_text, box.x + box.width - 8 - text_width(value_text), ty, FONT_SIZE, enabled ? (hot_box ? ACCENT_BRIGHT : ACCENT) : ACCENT_DIM)
 	}
@@ -321,29 +309,9 @@ slider_from_t :: proc(t, lo, hi, step: f32, log: bool) -> f32 {
 }
 
 // Slider state: the slider being dragged and the one being typed into (id 0: none).
-Slider_Edit :: struct {
-	id:                   u64,
-	value:                ^f32,
-	lo, hi, step, scale: f32,
-}
 @(private = "file") slider_drag: u64
-@(private = "file") slider_edit: Slider_Edit
+@(private = "file") slider_edit, next_number: Number_Edit
 @(private = "file") slider_seen: bool
-@(private = "file") slider_buf: [24]u8
-@(private = "file") slider_len: int
-
-// Applies the typed number (if it is one) and ends typing.
-@(private = "file")
-slider_commit :: proc() {
-	e := slider_edit
-	slider_edit = {}
-	if e.id == 0 || e.value == nil || e.scale == 0 do return
-	n, ok := strconv.parse_f32(string(slider_buf[:slider_len]))
-	if !ok do return
-	v := n / e.scale
-	if e.step > 0 do v = math.round(v / e.step) * e.step
-	e.value^ = clamp(v, e.lo, e.hi)
-}
 
 // True while the mouse is over the menu bar or an open menu (menubar.odin):
 // the panel and the views below don't react to it.
@@ -357,6 +325,7 @@ ui_typing :: proc() -> bool { return slider_edit.id != 0 }
 ui_frame_end :: proc() {
 	if slider_edit.id != 0 && !slider_seen do slider_edit = {}
 	slider_seen = false
+	if next_number.id != 0 { slider_edit = next_number; next_number = {} }
 	if !rl.IsMouseButtonDown(.LEFT) do slider_drag = 0
 }
 

@@ -235,7 +235,7 @@ device_raster :: proc(verts: [][2]i32, tris: [][3]i32, w, h: i32, bits: []u64, w
 	wait_ns += i64(time.tick_since(t_wait))
 	if !state.ok do return false
 	t_work := time.tick_now()
-	defer work_ns += i64(time.tick_since(t_work))
+	defer sync.atomic_add(&work_ns, i64(time.tick_since(t_work)))
 	return raster_core(verts, tris, w, h, bits, words)
 }
 

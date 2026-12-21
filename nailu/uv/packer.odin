@@ -518,14 +518,14 @@ pack_at :: proc(c: Charts, infos: []Chart_Info, order: []int, criterion: int, sc
 // Whether the charts are packed tile by tile: a fixed texel density, or one
 // square per material.
 pack_is_tiled :: proc(m: mesh.Mesh, c: Charts, opts: Pack_Options) -> bool {
-	return opts.density > 0 || (opts.material_squares != .Off && len(m.face_material) == len(c.face_chart))
+	return opts.tile_count > 0 || opts.density > 0 || (opts.material_squares != .Off && len(m.face_material) == len(c.face_chart))
 }
 
 // One square with a fixed density (a game asset): the tiled packing is kept
 // where every chart fits the square at that density; otherwise the largest
 // density that fits is used (density_lowered).
 pack_one_square_first :: proc(opts: Pack_Options) -> bool {
-	return opts.one_square && opts.density > 0 && opts.material_squares == .Off
+	return opts.tile_count == 0 && opts.one_square && opts.density > 0 && opts.material_squares == .Off
 }
 
 // Undoes a tiled packing before packing again at the largest density.
@@ -1159,9 +1159,26 @@ pack_tiled :: proc(m: mesh.Mesh, c: Charts, opts: Pack_Options, r: ^Atlas, layou
 
 	// Group per chart: its material (the one with the most area; the lower
 	// index on a tie), or one group for all.
-	by_material := opts.material_squares != .Off && len(m.face_material) == nf
+	by_material := opts.tile_count == 0 && opts.material_squares != .Off && len(m.face_material) == nf
 	group := make([]int, n, context.temp_allocator)
 	n_groups := 1
+	// Put the largest charts first into the least loaded group. Stacked
+	// copies follow their original below and never consume another tile.
+	if opts.tile_count != 0 {
+		if opts.tile_count < 1 || opts.tile_count > MAX_TILES do return "UDIM count must be 1..100"
+		n_groups = opts.tile_count
+		load: [MAX_TILES]f64
+		used := 0
+		for ci in p.orders[0] {
+			if is_stacked(c, ci) || infos[ci].area <= 0 do continue
+			g := 0
+			for i in 1 ..< n_groups do if load[i] < load[g] do g = i
+			group[ci] = g
+			load[g] += infos[ci].area
+			used += 1
+		}
+		if used < n_groups do return fmt.tprintf("Only %d independent charts for %d requested tiles", used, n_groups)
+	}
 	if by_material {
 		acc := make(map[[2]i32]f64, 64, context.temp_allocator)
 		for ch, f in c.face_chart do if ch >= 0 && int(ch) < n {
@@ -1192,7 +1209,7 @@ pack_tiled :: proc(m: mesh.Mesh, c: Charts, opts: Pack_Options, r: ^Atlas, layou
 		for ci in p.orders[0] do if group[ci] == g && !is_stacked(c, ci) do append(&members, ci)
 		if len(members) == 0 do continue
 		k := base
-		if opts.density > 0 {
+		if opts.tile_count == 0 && opts.density > 0 {
 			// Fixed scale: fill tile after tile, largest charts first.
 			s := f64(opts.density)
 			// Charts larger than a tile at this density (only those whose longer side
@@ -1338,7 +1355,7 @@ pack_tiled :: proc(m: mesh.Mesh, c: Charts, opts: Pack_Options, r: ^Atlas, layou
 	r.chart_count = n
 	r.tiles, r.tiles_u, r.tiles_v = max(squares, 1), tiles_u, tiles_v
 	// Texel density: the fixed one, or that of the material with the most area.
-	if opts.density > 0 {
+	if opts.tile_count == 0 && opts.density > 0 {
 		r.texel_density = opts.density
 		// Everything on one tile at a low density leaves texels empty: the
 		// smallest power-of-two size that holds all charts at this density (by

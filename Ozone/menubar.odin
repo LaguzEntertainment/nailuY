@@ -1,6 +1,6 @@
 package ozone
 
-// The menu bar at the top of the window: File, Theme, Language, Layout
+// The menu bar at the top of the window: File, Presets, Theme, Language, Layout
 // (nailuY's ui.menu_frame / menu_draw). The Theme and Language menus are
 // nailuY's shared items; the Theme menu adds the settings panel's
 // background picture, the Layout menu the panes' order (panes.odin).
@@ -8,7 +8,7 @@ package ozone
 import "nailu:ui"
 
 @(private = "file")
-Menu_Action :: enum { None, Open, Save, Save_As, Quit, Panel_Image, Panel_Image_None, Pane_Move, Pane_Reset, Pane_Arrows }
+Menu_Action :: enum { None, Open, Save, Save_As, Short, Preset_Save, Preset_Load, Preset_Model, Preset_Rename, Reset, Quit, Panel_Image, Panel_Image_None, Pane_Move, Pane_Reset, Pane_Arrows }
 
 menu_quit: bool // File > Quit was chosen
 
@@ -25,7 +25,18 @@ menus :: proc(app: ^App) -> []ui.Menu {
 		item("Save", .Save, app.has_result, shortcut = "Ctrl+S", tip = "Save the unwrapped model next to the original."),
 		item("Save as...", .Save_As, app.has_result, tip = "Save the unwrapped model under a name and format you choose."),
 		ui.Menu_Item{separator = true},
+		item("Export Short...", .Short, app.has_result && app.gpu_ready && app.job == nil, tip = "1080 × 1920 model, UVs and metrics. Use .png for a still or .mp4 for a six-second turntable."),
+		ui.Menu_Item{separator = true},
 		item("Quit", .Quit))
+	presets := make([]ui.Menu_Item, 6, context.temp_allocator)
+	copy(presets, []ui.Menu_Item{
+		item("Load preset...", .Preset_Load),
+		item("Load last model from Preset", .Preset_Model, app.active_preset.model != "" && app.job == nil, tip = "Reopen the model saved with the active preset and restore its settings."),
+		item("Save preset...", .Preset_Save),
+		item("Rename preset...", .Preset_Rename),
+		{separator = true},
+		item("Reset to Defaults", .Reset, tip = "Restore unwrap and output settings. Keeps the mesh, marks and saved presets."),
+	})
 	themes := make([dynamic]ui.Menu_Item, context.temp_allocator)
 	ui.theme_menu_items(&themes)
 	no_bg := item("No background image", .Panel_Image_None, ui.panel_bg_user != "", tip = "Back to the theme's own background (or none).")
@@ -50,11 +61,12 @@ menus :: proc(app: ^App) -> []ui.Menu {
 	arrows := item("Hide movement arrows", .Pane_Arrows, tip = "Hide the views' small arrow buttons (this menu still moves the panes).")
 	arrows.check, arrows.checked = true, pane_arrows_hidden
 	append(&layout, ui.Menu_Item{separator = true}, arrows)
-	out := make([]ui.Menu, 4, context.temp_allocator)
+	out := make([]ui.Menu, 5, context.temp_allocator)
 	out[0] = {title = "File", items = file[:]}
-	out[1] = {title = "Theme", items = themes[:], opened = ui.theme_scan} // theme files added meanwhile show up
-	out[2] = {title = "Language", items = languages[:], opened = ui.lang_scan} // and language files
-	out[3] = {title = "Layout", items = layout[:]}
+	out[1] = {title = "Presets", items = presets}
+	out[2] = {title = "Theme", items = themes[:], opened = ui.theme_scan} // theme files added meanwhile show up
+	out[3] = {title = "Language", items = languages[:], opened = ui.lang_scan} // and language files
+	out[4] = {title = "Layout", items = layout[:]}
 	return out
 }
 
@@ -76,6 +88,14 @@ menu_frame :: proc(app: ^App) -> (busy: bool) {
 	case .Open: gui_open(app)
 	case .Save: save_output(app, default_out_path(app.mesh_path))
 	case .Save_As: gui_save_as(app)
+	case .Short: short_dialog(app)
+	case .Preset_Save: preset_dialog(app, .Save)
+	case .Preset_Load: preset_dialog(app, .Load)
+	case .Preset_Model: preset_load_model(app)
+	case .Preset_Rename: preset_dialog(app, .Rename)
+	case .Reset:
+		apply_preset(app, DEFAULT_PRESET)
+		set_status(app, "Default unwrap and output settings restored")
 	case .Quit: menu_quit = true
 	case .Panel_Image:
 		if path, ok := pick_file_dialog("Images", {"png", "jpg", "jpeg", "bmp", "tga"}, "A picture for behind the settings panel"); ok {

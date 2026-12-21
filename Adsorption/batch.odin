@@ -101,7 +101,7 @@ Batch_Outcome :: enum { Packed, Exists, Nothing, Failed }
 // Packs one material. out_path: temp-allocated; why: what failed.
 batch_pack_one :: proc(g: Batch_Group, p: Preset, overwrite: bool) -> (outcome: Batch_Outcome, out_path: string, why: string) {
 	name := packed_name(g.base, g.res, g.res_before, p.suffix)
-	out_path, _ = filepath.join({g.dir, name}, context.temp_allocator)
+	out_path, _ = filepath.join({g.dir, encoded_path(name)}, context.temp_allocator)
 	if !overwrite && os.exists(out_path) do return .Exists, out_path, ""
 
 	m: Material
@@ -119,6 +119,6 @@ batch_pack_one :: proc(g: Batch_Group, p: Preset, overwrite: bool) -> (outcome: 
 	w, h, _ := target_size(input_sources(inputs[:]), p.size, p.size_px)
 	img := pack(inputs, w, h, p.alpha, p.bits16)
 	defer bitmap.image_destroy(&img)
-	if !bitmap.image_save_png(img, out_path) do return .Failed, out_path, "could not write"
+	if save_err := save_packed(img, out_path); save_err != "" do return .Failed, out_path, save_err
 	return .Packed, out_path, ""
 }

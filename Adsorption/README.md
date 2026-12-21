@@ -296,3 +296,15 @@ repository) collected these conventions and the tools that already exist.
 
 MIT, see [LICENSE](LICENSE). Third-party code and its licences:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## External algorithms and encoders
+
+Set `ADSORPTION_PLUGIN` to an absolute path before launching Adsorption.
+GUI Save, CLI packing and batch packing use the same [nailuY plugin
+contract](../nailu/bitmap/PLUGINS.md). Previews show the input to the
+plugin. With the variable unset, the built-in PNG path remains unchanged.
+Only select trusted programs and manifests. They run with your permissions.
+
+```sh
+ADSORPTION_PLUGIN=/absolute/path/encoder.json ./out/adsorption --r rough.png -o packed.dds
+```

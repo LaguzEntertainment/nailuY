@@ -111,7 +111,10 @@ find_parts :: proc(m: Mesh, mode: Parts_Mode, lines: []f32, tex_edges: []f32 = n
 	for &a in area do a = a / total * 10000
 
 	// Felzenszwalb-Huttenlocher.
-	slice.stable_sort_by(edges[:], proc(a, b: Edge) -> bool { return a.w < b.w })
+	step_begin(.Sorting)
+	sort_part_edges(edges[:])
+	phase_mark("part colours and edge sort")
+	step_begin(.Parts)
 	parent := make([]i32, nf, context.temp_allocator)
 	size := make([]f64, nf, context.temp_allocator)
 	internal := make([]f32, nf, context.temp_allocator)
@@ -229,6 +232,8 @@ find_parts :: proc(m: Mesh, mode: Parts_Mode, lines: []f32, tex_edges: []f32 = n
 			if os.get_env("OZONE_PARTSDEBUG", context.temp_allocator) != "" do fmt.printfln("parts: majority filter changed %d faces", changed)
 			if changed == 0 do break
 		}
+		phase_mark("part segmentation")
+		step_begin(.Borders)
 		if os.get_env("OZONE_PARTS_NOREFINE", context.temp_allocator) == "" do refine_part_borders(m, label, edges[:])
 		// Back into the union-find: one representative face per label (the first
 		// face that carries it), every face pointing straight to it.
@@ -487,4 +492,37 @@ face_edge_length :: proc(m: Mesh, f, g: i32) -> f32 {
 		}
 	}
 	return 0
+}
+
+// Some Odin releases implement stable_sort_by with quadratic insertion sort.
+// Merge adjacent runs, taking the left edge on ties to preserve union order.
+sort_part_edges :: proc(edges: []Part_Edge) {
+	n := len(edges)
+	if n < 2 do return
+	tmp := make([]Part_Edge, n)
+	defer delete(tmp)
+	src, dst := edges, tmp
+	for width := 1; width < n; width *= 2 {
+		for lo := 0; lo < n; lo += 2 * width {
+			mid, hi := min(n, lo + width), min(n, lo + 2 * width)
+			i, j := lo, mid
+			for k in lo ..< hi {
+				if j < hi && (i == mid || src[j].w < src[i].w) {
+					dst[k] = src[j]
+					j += 1
+				} else {
+					dst[k] = src[i]
+					i += 1
+				}
+			}
+		}
+		src, dst = dst, src
+	}
+	if raw_data(src) != raw_data(edges) do copy(edges, src)
+}
+
+edge_order_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, args: ..any), failures: ^int) {
+	edges := []Part_Edge{{a=0,w=2},{a=1,w=0},{a=2,w=2},{a=3,w=1},{a=4,w=0}}
+	sort_part_edges(edges)
+	for id, i in ([5]i32{1,4,3,0,2}) do check(failures, edges[i].a == id, "stable edge order %d", i)
 }

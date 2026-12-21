@@ -175,6 +175,7 @@ on_progress :: proc "c" (category: xatlas.ProgressCategory, progress: i32, user:
 	spans := [xatlas.ProgressCategory][2]f32{
 		.ADDMESH = {0, 0.05}, .COMPUTECHARTS = {0.05, 0.6}, .PACKCHARTS = {0.6, 0.95}, .BUILDOUTPUTMESHES = {0.95, 1},
 	}
+	sync.atomic_store(&current_step, Unwrap_Step(i32(Unwrap_Step.AtlasInput) + i32(category)))
 	s := spans[category]
 	sync.atomic_store(&unwrap_progress, s[0] + (s[1] - s[0]) * f32(progress) / 100)
 	return !sync.atomic_load(&unwrap_cancel) // false stops xatlas
@@ -196,6 +197,7 @@ unwrap :: proc(m: Mesh, params: Unwrap_Params, marks: ^Seam_Marks = nil) -> (r: 
 unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks: ^Seam_Marks = nil) -> (r: Unwrap_Result, err: string) {
 	sync.atomic_store(&unwrap_progress, 0)
 	phase_start()
+	step_begin(.Preparing)
 	// Keep polygons off: the cutter sees triangles only (a shallow copy without
 	// the polygon list; nothing in it is freed here).
 	m := m
@@ -218,6 +220,7 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Texture)
 				guide = bake.texture_edge_strength(m)
 				phase_mark("texture edges")
 			}
@@ -228,6 +231,7 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Features)
 				lines = mesh.feature_line_strength(m)
 				phase_mark("feature lines")
 			}
@@ -242,7 +246,9 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Parts)
 				part, n_parts := find_parts(m, params.parts, lines, guide)
+				phase_mark("parts")
 				defer delete(part)
 				if n_parts > 1 {
 					borders := part_borders(m, part)
@@ -317,7 +323,9 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Plates)
 				pb, n_plates := plate_borders(m)
+				phase_mark("thin plates")
 				if n_plates > 0 {
 					if part_marks.cut == nil {
 						part_marks = {cut = pb, keep = make([]bool, triangle_count(m)), version = key.marks}
@@ -358,6 +366,7 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Hidden)
 				hidden = spatial.hidden_faces(m.mesh)
 				hb, any_border := spatial.hidden_borders(m.mesh, hidden)
 				if any_border {
@@ -383,11 +392,13 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Field)
 				field = mesh.cross_field(m, field_lambda())
 				phase_mark("cross field")
 			}
 			if sync.atomic_load(&unwrap_cancel) do return {}, UNWRAP_CANCELLED
 			if auto && params.sym_seams && !(params.stack && params.mirror) {
+				step_begin(.Symmetry)
 				cache.ozone, _ = symmetric_cut(m, params.quality, params.hide, up_vector(params.up), cut_marks, guide, params.texture_edges, lines, params.feature_lines, params.follow_field > 0 ? &field : nil, params.follow_field, params.darts)
 			} else do cache.ozone = ozone_cut(m, params.quality, params.hide, up_vector(params.up), cut_marks, guide, params.texture_edges, lines, params.feature_lines, params.follow_field > 0 && auto ? &field : nil, params.follow_field, params.only_my_seams, params.darts)
 			phase_mark("cutting and flattening")
@@ -399,6 +410,7 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Straightening)
 				cache.straightened = straighten_strips(m, &cache.ozone, params.straighten)
 				phase_mark("straightening")
 			}
@@ -408,6 +420,7 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 				mem.dynamic_arena_init(&arena)
 				defer mem.dynamic_arena_destroy(&arena)
 				context.temp_allocator = mem.dynamic_arena_allocator(&arena)
+				step_begin(.Stacking)
 				stack_charts(m, &cache.ozone, part_marks.cut, params.mirror)
 				phase_mark("stacking")
 				// Halves that didn't match vertex for vertex: the second takes the first's charts.
@@ -441,10 +454,12 @@ unwrap_cached :: proc(cache: ^Atlas_Cache, m: Mesh, params: Unwrap_Params, marks
 		if sync.atomic_load(&unwrap_cancel) do return {}, UNWRAP_CANCELLED
 		uv.prof_find, uv.prof_shape, uv.prof_find_calls = 0, 0, 0
 		if os.get_env("OZONE_TRACE", context.temp_allocator) != "" { uv.prof_seen = make(map[[3]u64]int); uv.prof_on = true }
+		step_begin(.Packing)
 		err = pack_uv_charts(m, cache.ozone, params, &r, &cache.layout, stable)
 		r.straightened = cache.straightened // after packing: a dropped Box Cutter result clears r
 		if os.get_env("OZONE_TRACE", context.temp_allocator) != "" { used, what := gpu.status(); fmt.eprintfln("packing work (all threads): placement search %.0f ms in %d searches, rasterising %.0f ms; GPU %s: %s, %d rasterisations there (%.0f ms inside, %.0f ms waiting)", f64(uv.prof_find) / 1e6, uv.prof_find_calls, f64(uv.prof_shape) / 1e6, used ? "used" : "not used", what, gpu.raster_calls(), f64(gpu.work_ns) / 1e6, f64(gpu.wait_ns) / 1e6); total := 0; for _, n in uv.prof_seen do total += n; fmt.eprintfln("shapes: %d asked for, %d different (chart, angle, scale); cache %d hits, %d made (%d with the cache full)", total, len(uv.prof_seen), uv.prof_hits, uv.prof_misses, uv.prof_full); uv.prof_hits, uv.prof_misses, uv.prof_full = 0, 0, 0; delete(uv.prof_seen); uv.prof_seen = nil; uv.prof_on = false }
 		phase_mark("packing")
+		step_begin(.Metrics)
 		return
 	}
 	if cache.atlas == nil || cache.key != key {

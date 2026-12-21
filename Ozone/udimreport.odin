@@ -13,7 +13,7 @@ import "core:strings"
 
 // Whether Save writes a report for this result.
 udim_report_wanted :: proc(r: Unwrap_Result, params: Unwrap_Params) -> bool {
-	return r.tiles > 1 || params.density > 0 || params.material_squares == .Udim
+	return params.tile_count > 0 || r.tiles > 1 || params.density > 0 || params.material_squares == .Udim
 }
 
 // The report's path for a saved model: <model without extension>.udim.json.
@@ -77,6 +77,7 @@ udim_report_json :: proc(r: ^Unwrap_Result, params: Unwrap_Params, source, model
 	fmt.sbprintf(&b, ",\n  \"resolution\": %d,\n  \"padding_px\": %d", params.resolution, params.padding)
 	fmt.sbprintf(&b, ",\n  \"texel_density_px_per_unit\": %.6g", r.texel_density)
 	fmt.sbprintf(&b, ",\n  \"texel_density_px_per_cm_if_metres\": %.6g", r.texel_density / 100)
+	if params.tile_count > 0 do fmt.sbprintf(&b, ",\n  \"requested_tiles\": %d", params.tile_count)
 	fmt.sbprintf(&b, ",\n  \"density_fixed\": %v", params.density > 0)
 	if r.density_lowered > 0 do fmt.sbprintf(&b, ",\n  \"density_requested_px_per_unit\": %.6g", r.density_lowered)
 	fmt.sbprintf(&b, ",\n  \"charts_shrunk\": %d", r.shrunk)

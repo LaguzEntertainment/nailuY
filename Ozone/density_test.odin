@@ -15,6 +15,16 @@ density_selftest :: proc(check: proc(failures: ^int, ok: bool, what: string, arg
 	p := DEFAULT_UNWRAP
 	p.mode, p.packer, p.resolution, p.padding, p.pack_cuts = .Ozone, .Own, 512, 4, .Off
 
+	for count in ([]int{1, 3, 6, 100}) {
+		q := p
+		q.tile_count = count
+		r, err := unwrap(cube, q)
+		defer unwrap_result_destroy(&r)
+		if count == 100 { check(failures, err != "", "reject more tiles than charts"); continue }
+		tc := check_tiles(cube, r, q)
+		check(failures, err == "" && r.tiles == count && tc.outside == 0 && tc.overlaps == 0, "exact UDIM count %d", count)
+	}
+
 	// Texels per model unit of every chart: min and max.
 	chart_density :: proc(m: Mesh, r: Unwrap_Result, res: int) -> (lo, hi: f64) {
 		a3 := make([]f64, r.chart_count, context.temp_allocator)

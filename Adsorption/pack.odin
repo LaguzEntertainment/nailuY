@@ -692,3 +692,15 @@ source_without_alpha :: proc(s: ^Source) -> ^Source {
 	out.id = sync.atomic_add(&source_serial, 1) + 1
 	return out
 }
+
+// Explicit opt-in only. A material, preset or project cannot select code.
+encoder: bitmap.Image_Plugin
+
+encoded_path :: proc(path: string) -> string {
+	if encoder.api == 0 do return path
+	return strings.concatenate({strings.trim_suffix(path, filepath.ext(path)), ".", encoder.output}, context.temp_allocator)
+}
+
+save_packed :: proc(img: bitmap.Float_Image, path: string) -> string {
+	return bitmap.image_save_filtered(img, path, encoder)
+}

@@ -38,11 +38,10 @@ test_find_copies_of_a_cube :: proc(t: ^testing.T) {
 	m := two_cubes()
 	defer destroy(&m)
 	borders := make([]bool, len(m.indices), context.temp_allocator)
+	// Both calls return frame-temporary slices, including the match data.
 	unit, count := find_units(m, borders)
-	defer delete(unit)
 	testing.expect_value(t, count, 2)
 	matches := find_copies(m, unit, count) // per unit; master < 0: not a copy
-	defer { for mt in matches { delete(mt.faces); delete(mt.corner) }; delete(matches) }
 	testing.expect_value(t, len(matches), 2)
 	copies := 0
 	for mt in matches do if mt.master >= 0 do copies += 1

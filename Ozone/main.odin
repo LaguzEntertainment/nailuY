@@ -54,6 +54,7 @@ Packing
                        udim: VFX tiles, a fixed density (twice the one that
                        fills one square, a power of two, unless --density
                        says) and each material in its own UDIM tiles
+  --tiles N            use exactly 1..100 UDIM tiles with automatic scale per tile
   --density T          fixed texel density: T texels per model unit at --res
                        (e.g. 1024 for 10.24 px/cm in a metre-scale file);
                        charts that don't fit spill into UDIM tiles 1002, 1003...
@@ -199,6 +200,10 @@ cli :: proc(args: []string) -> int {
 		lines := mesh.feature_line_strength(m)
 		for mode in ([]Parts_Mode{.Main, .All}) { part, _ := find_parts(m, mode, lines); delete(part) }
 		return 0
+	}
+	if params.tile_count > 0 && (params.mode != .Ozone || params.packer != .Own || params.stack_offset || params.material_squares != .Off) {
+		fmt.eprintln("--tiles needs OzoneUV cuts and packing, shared materials and no stack offset")
+		return 2
 	}
 	if params.density == UDIM_AUTO_DENSITY do params.density = udim_density(fill_density(m, params.resolution))
 	if own, has_own := result_from_mesh_uvs(m); has_own {
@@ -405,7 +410,12 @@ parse_unwrap_options :: proc(args: []string) -> (params: Unwrap_Params, layout: 
 				return params, layout, "--up takes y or z", false, weights
 			}
 		case "--layout":    layout = next(args, &i)
+		case "--tiles":
+			n, ok := strconv.parse_int(next(args, &i))
+			if !ok || n < 1 || n > 100 do return params, layout, "--tiles takes 1..100", false, weights
+			params.tile_count, params.density, params.material_squares, params.one_square = n, 0, .Off, false
 		case "--target":
+			params.tile_count = 0
 			// As the GUI's Target buttons; options after it can change single settings.
 			switch next(args, &i) {
 			case "game": params.density, params.material_squares, params.stack_offset, params.one_square = 0, .Off, false, true
@@ -416,6 +426,7 @@ parse_unwrap_options :: proc(args: []string) -> (params: Unwrap_Params, layout: 
 			case: return params, layout, "--target takes game or udim", false, weights
 			}
 		case "--density":
+			params.tile_count = 0
 			d, ok := strconv.parse_f32(next(args, &i))
 			if !ok || d < 0 do return params, layout, "--density takes texels per model unit (0 = off)", false, weights
 			params.density = d
@@ -568,6 +579,7 @@ selftest :: proc() -> int {
 	udim_close_selftest(check, &failures)
 	udim_report_selftest(check, &failures)
 	imagefile_selftest(check, &failures)
+	when ODIN_OS == .Darwin { check(&failures, short_writer_selftest(), "native H.264 MP4 export") }
 
 	shape_selftest(check, &failures)
 	weld_cracks_selftest(check, &failures)
@@ -578,6 +590,8 @@ selftest :: proc() -> int {
 	bars_selftest(check, &failures)
 	symmetric_seams_selftest(check, &failures)
 	darts_selftest(check, &failures)
+	artist_selftest(check, &failures)
+	edge_selection_selftest(check, &failures)
 	file_seams_selftest(check, &failures)
 	quads_selftest(check, &failures)
 	cross_field_selftest(check, &failures)

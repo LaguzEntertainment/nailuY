@@ -16,6 +16,10 @@ import "nailu:bitmap"
 import "nailu:platform"
 
 main :: proc() {
+	plugin_error: string
+	encoder, plugin_error = bitmap.image_plugin_load(os.get_env("ADSORPTION_PLUGIN", context.allocator))
+	if plugin_error != "" { fmt.eprintln(plugin_error); os.exit(2) }
+	if encoder.api != 0 do fmt.eprintfln("Plugin %s %s (%s), %s, determinism: %s", encoder.name, encoder.version, encoder.id, encoder.output, encoder.determinism)
 	args := platform.utf8_args()[1:]
 	// Files only (also what "Open with" / dropping files on the exe gives):
 	// the GUI with them loaded.
@@ -217,11 +221,11 @@ cli_pack :: proc(args: []string) -> int {
 	for s in inputs do if s.src != nil && first_path == "" do first_path = s.src.path
 	w, h, size_ok := target_size(input_sources(inputs[:]), p.size, p.size_px)
 	if !size_ok || (first_path == "" && out == "") { fmt.eprintln("no maps given (--set FILE, or --r/--g/--b/--a FILE)"); return 2 }
-	if out == "" do out = output_path(first_path, p.suffix, context.temp_allocator)
+	if out == "" do out = encoded_path(output_path(first_path, p.suffix, context.temp_allocator))
 	t0 := time.tick_now()
 	img := pack(inputs, w, h, p.alpha, p.bits16)
 	defer bitmap.image_destroy(&img)
-	if !bitmap.image_save_png(img, out) { fmt.eprintln("could not write", out); return 1 }
+	if why := save_packed(img, out); why != "" { fmt.eprintln(why, out); return 1 }
 	for s, c in inputs {
 		if c == 3 && !p.alpha do continue
 		what := s.src != nil ? fmt.tprintf("%s:%s%s", filepath.base(s.src.path), PICK_KEYS[s.def.pick], s.def.invert ? " inverted" : "") : fmt.tprintf("%.3g", s.def.empty)

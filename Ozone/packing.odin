@@ -53,7 +53,9 @@ pack_ozone :: proc(m: Mesh, c: Uv_Charts, params: Unwrap_Params, r: ^Unwrap_Resu
 	// Charts that hold the scale down are cut first (boxcut.odin). Not on a
 	// stable repack: that keeps the charts as they were.
 	if params.pack_cuts != .Off && !params.only_my_seams && !stable { // only my seams: no cuts for packing either
+		step_begin(.Refining)
 		refined, n_cuts, seam_ratio := box_cut(m, c, params)
+		step_begin(.Packing)
 		if n_cuts > 0 {
 			defer uv_charts_destroy(&refined)
 			// The cuts were chosen with the quick estimate. Pack both versions

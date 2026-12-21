@@ -25,12 +25,47 @@ seams on the model and the charts in the square, save.
 3. Press **Unwrap** (or Space). Change settings on the left; the unwrap runs
    again by itself (turn **Auto unwrap** off to change several first).
 4. **Save** (Ctrl+S) writes `<name>_uv.<ext>` next to the model, plus
-   `<name>_uv_layout.png` if **Layout PNG** is on. **Lightmap UVs** adds a
+   `<name>_uv_layout.png` if **Layout image** is on. **Lightmap UVs** adds a
    second UV set for lightmaps; **Drop copies** leaves stacked copies out.
 
 Rest the mouse on any setting for a moment to see what it does.
 
 ## Settings
+
+**Presets → Save preset** stores the unwrap and output settings in a named `.ozpreset`
+file. Use **Load preset** to apply one or **Rename** to move it to an unused
+name. **Reset to Defaults** keeps the mesh, artwork and saved presets.
+The left panel also has **Load preset**.
+
+At startup OzoneUV restores the last preset you **saved**. Loading another
+preset affects only the current session. **Presets → Load last model from
+Preset** reopens the model that was open when you saved the active preset
+and reapplies its settings. If that model is already open, its edits stay
+intact. Model paths are stored locally in the OzoneUV settings folder, so
+sharing a preset doesn't share your file paths. The command is disabled
+for presets without a local model link and while unwrapping.
+
+**Lightmap UVs** and **Layout image** both start off.
+
+Click a number once to replace it, then click again to position the caret.
+Use arrows, Home, End and Shift to adjust a selection. Copy, cut and paste
+work with Ctrl (Command on macOS). Decimal commas are accepted. Enter, Tab
+or clicking away applies a value. Esc restores the previous value.
+
+While unwrapping, the UV panel shows the current step, elapsed times and
+process CPU time as a share of all logical cores. A dart count shows how many
+workers are testing slits. On Windows, GPU calls shows the fraction of time
+spent inside Direct3D raster calls, including transfers and synchronization.
+It does not measure total device utilization. Linux and macOS unwrap on CPU.
+Use `OZONE_TRACE=1` for phase timings on the command line.
+
+**File → Export Short** uses the current model view and frames the UV tiles with
+statistics at 1080 × 1920. Choose a filename ending in `.png` for a still or
+`.mp4` for a six-second turntable at 24 fps. macOS uses its built-in H.264
+encoder, including when launched from Finder. Windows and Linux require
+FFmpeg on PATH and temporary space for 144 PNG frames in the output folder.
+Esc cancels frame rendering. A failed export preserves an existing video.
+
 
 Grouped as in the panel. Details are in `docs/`.
 
@@ -95,8 +130,14 @@ brush.
 | L | Pin or unpin the selected charts: the next unwrap puts them back in place (if their faces are unchanged) and moves other charts out of their way |
 | Re-pack selection | Button above the UV view: pack only the selected charts into free space; the others stay |
 | Ctrl+Z | Undo the last brush stroke or chart edit |
-| Brush | S: Cut (paint a seam), P: Keep (no seams here), E: Erase, Esc: off. Ctrl + wheel or `+` `-`: size. Strokes apply on the next Unwrap |
+| Brush | S: Edges (click to toggle a seam, Alt-click for a loop), P: Keep (no seams here), E: Erase, Esc: off. Ctrl + wheel or `+` `-`: size. Strokes apply on the next Unwrap |
 | Textures | Drop an image on the model to preview it; dropped on a chart, it goes on the selected charts only. Del removes the selected charts' textures. Save bakes chart textures into `<name>_uv_texture.png` |
+
+In **Edges** mode the highlighted edge previews the next click. Hold Alt or Shift to
+preview a loop. Click to complete a partly marked loop or clear a fully marked one. Loops follow opposite edges on regular quad grids and follow
+open boundaries. On triangulated surfaces they follow a clear straight
+continuation and stop at ambiguous forks. Clicking a marked edge removes
+the mark. Ctrl+Z undoes a whole click. Press Unwrap to apply the marks.
 
 ### Editing charts
 
@@ -124,6 +165,12 @@ The **Target** buttons at the top of UNWRAP set things up for either use
 - **UDIM (VFX):** a fixed density spilling over tiles, each material in its
   own.
 
+For a specific number of maps, select **UDIM (VFX)** and **Exact count**
+or pass `--tiles N` (1–100). The packer balances independent charts across
+the requested tiles, mixing materials and fitting each tile separately.
+Choose density mode for uniform scale. Exact count needs at least one
+independent chart per tile. Stacked copies stay on their original.
+
 Each target keeps its last result: switching back with nothing else changed
 shows it at once.
 
@@ -134,7 +181,7 @@ every tile with its number:
 - Ctrl+arrow keys move a selection to the next tile. Charts the selection
   lands on move out of its way (also after G / R / T); afterwards the tiles in
   use are renumbered 1001, 1002, 1003... without gaps.
-- Save writes one layout per tile (`<name>_uv_layout.1001.png`, `.1002`...).
+- With **Layout image** enabled, Save writes one layout per tile (`<name>_uv_layout.1001.png`, `.1002`...).
 
 ### Appearance and language
 

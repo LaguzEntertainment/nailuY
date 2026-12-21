@@ -2,6 +2,8 @@
 
 # nailuY, OzoneUV, TileIT and Adsorption
 
+[Release notes](CHANGELOG.md)
+
 Tools for game artists, written in [Odin](https://odin-lang.org), and the
 library they share. Each tool is a single executable with no runtime
 dependencies.
